@@ -17,6 +17,11 @@ import History from './history/History.tsx'
 import StyleGuide from './admin/StyleGuide.tsx'
 import MobileFullscreen from './pages/MobileFullscreen.tsx'
 
+// Keep the music instrument and lessons out of the main bundle.
+const SynthExplorer = lazy(() => import('./widgets/music/synth/index.tsx'))
+const MusicHome = lazy(() => import('./widgets/music/synth/pages.tsx').then(m => ({ default: m.MusicHome })))
+const SynthLesson = lazy(() => import('./widgets/music/synth/pages.tsx').then(m => ({ default: m.LessonPage })))
+
 // Lazy: keeps the wagmi/RainbowKit/viem bundle out of the main chunk. Only
 // loads when a user opens /code/vyper-framework.
 const VyperFramework = lazy(() => import('./pages/vyper-framework/VyperFramework'))
@@ -74,6 +79,7 @@ function HomeIcon() {
 const PAGE_NAMES: Record<string, string> = {
   '/': 'Home',
   '/math': 'Math',
+  '/music': 'Music',
   '/code': 'Computer Science',
   '/stats': 'Statistics',
   '/chem': 'Chemistry',
@@ -97,11 +103,11 @@ function LegacyHtcsWidgetRedirect() {
 
 function TopNav() {
   const { pathname } = useLocation()
-  const parentPath = pathname === '/' ? null : (pathname.slice(0, pathname.lastIndexOf('/')) || '/')
+  const parentPath = pathname.startsWith('/music/learn/') ? '/music' : pathname === '/' ? null : (pathname.slice(0, pathname.lastIndexOf('/')) || '/')
   const parentLabel = parentPath ? (PAGE_NAMES[parentPath] ?? 'Back') : null
 
   return (
-    <header className="hw-topnav">
+    <header className={`hw-topnav${pathname.startsWith('/music') ? ' hw-topnav--music' : ''}`}>
       <div className="container container--wide hw-topnav__inner" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <NavLink to="/" end className={({ isActive }) => `hw-nav__link${isActive ? ' active' : ''}`} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -135,6 +141,9 @@ export default function App() {
       {!hideChrome ? <TopNav /> : null}
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="music" element={lazyRoute(<MusicHome />)} />
+        <Route path="music/synth-explorer" element={lazyRoute(<SynthExplorer />)} />
+        <Route path="music/learn/:topic" element={lazyRoute(<SynthLesson />)} />
         <Route path="math" element={<Math />} />
         <Route path="math/overview" element={<Navigate to="/#subject-math" replace />} />
         <Route path="math/quadratic-explorer" element={lazyRoute(<QuadraticExplorer />)} />

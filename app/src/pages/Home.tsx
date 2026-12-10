@@ -9,6 +9,7 @@ interface Subject {
 }
 
 const SUBJECTS: Subject[] = [
+  { key: 'music', to: '/music', title: 'Music', blurb: 'Build your own instruments and learn sound design with a playable synth.' },
   { key: 'math',    to: '/math',    title: 'Math',             blurb: 'Interactive math learning widgets and explorations.' },
   { key: 'code',    to: '/code',    title: 'Computer Science', blurb: 'Programming visualizations, data structures, binary, and crypto demos.' },
   { key: 'econ',    to: '/econ',    title: 'Economics',        blurb: 'Micro and macro interactive widgets.' },
