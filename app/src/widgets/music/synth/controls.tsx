@@ -11,13 +11,15 @@ import {
 import { WAVES, clamp, type Envelope, type Source, type Target, type Wave } from './model'
 import { ENVELOPE_HOLD, envelopeMarker } from './envelope-animation'
 import type { SynthEngine } from './engine'
+import { ConnectionMenu } from './ConnectionMenu'
 
 export const RoutingContext = createContext<{
   advanced: boolean
   armed: Source | null
   connect: (source: Source, target: Target) => void
-  count: (target: Target) => number
-}>({ advanced: false, armed: null, connect: () => {}, count: () => 0 })
+  sources: (target: Target) => Source[]
+  disconnect: (source: Source, target: Target) => void
+}>({ advanced: false, armed: null, connect: () => {}, sources: () => [], disconnect: () => {} })
 export function Help({ topic, onHelp }: { topic: string; onHelp: (topic: string) => void }) {
   const label = topic === 'adsr' ? 'ADSR' : topic === 'lfo' ? 'LFOs' : topic
   return (
@@ -70,6 +72,7 @@ export function Knob({
   const id = useId(),
     [draft, setDraft] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
+  const [menu, setMenu] = useState<{ x: number; y: number; trigger: HTMLElement } | null>(null)
   const drag = useRef<{ y: number; position: number } | null>(null)
   const routing = useContext(RoutingContext)
   const position = log ? Math.log(value / min) / Math.log(max / min) : (value - min) / (max - min)
@@ -79,15 +82,24 @@ export function Knob({
   }
   const fromPosition = (p: number) => (log ? min * (max / min) ** p : min + p * (max - min))
   function down(e: PointerEvent<HTMLInputElement>) {
+    if (e.button !== 0) return
     e.preventDefault()
     e.currentTarget.focus()
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current = { y: e.clientY, position }
   }
-  const connections = target ? routing.count(target) : 0
+  const sources = target ? routing.sources(target) : []
+  const connections = sources.length
   return (
     <div
       className={`sy-knob-field${appearance !== 'knob' ? ` sy-slider-field sy-slider-field--${appearance}` : ''}${dragOver ? ' sy-drop-active' : ''}`}
+      onContextMenu={(e) => {
+        if (!target || !connections) return
+        e.preventDefault()
+        const trigger = e.target instanceof HTMLElement ? e.target : e.currentTarget
+        const rect = trigger.getBoundingClientRect()
+        setMenu({ x: e.clientX || rect.left, y: e.clientY || rect.bottom, trigger })
+      }}
       onDragOver={(e) => {
         if (target && routing.advanced) {
           e.preventDefault()
@@ -187,7 +199,8 @@ export function Knob({
         <button
           type="button"
           className={`sy-route-target${connections ? ' sy-connected' : ''}`}
-          disabled={!routing.armed}
+          disabled={!routing.armed && !connections}
+          title={connections ? 'Right-click to remove an LFO or envelope connection' : undefined}
           onClick={() => {
             if (routing.armed) routing.connect(routing.armed, target)
           }}
@@ -199,6 +212,15 @@ export function Knob({
               ? `Connect ${routing.armed === 'lfo' ? 'LFO' : 'ENV 2'}`
               : 'Drop source here'}
         </button>
+      )}
+      {menu && target && connections > 0 && (
+        <ConnectionMenu
+          {...menu}
+          label={label}
+          sources={sources}
+          onRemove={(source) => routing.disconnect(source, target)}
+          onClose={() => setMenu(null)}
+        />
       )}
     </div>
   )

@@ -1,0 +1,136 @@
+<div id="synth-layout-review">
+  <div class="viz-carousel" aria-label="Five compact Synth Explorer layouts">
+    <section data-variant="Balanced studio" aria-label="Balanced studio layout"><div class="sx balanced"></div></section>
+    <section data-variant="Three-column desk" aria-label="Three-column desk layout" hidden><div class="sx desk"></div></section>
+    <section data-variant="Horizontal racks" aria-label="Horizontal racks layout" hidden><div class="sx racks"></div></section>
+    <section data-variant="Learning sidebar" aria-label="Learning sidebar layout" hidden><div class="sx learning"></div></section>
+    <section data-variant="Control console" aria-label="Control console layout" hidden><div class="sx console"></div></section>
+  </div>
+</div>
+<style>
+#synth-layout-review .sx { --paper:light-dark(#fff,#202124); --ink:light-dark(#202020,#f3f3f3); --soft:light-dark(#f3f5f7,#282c30); --line:light-dark(#d9dfe4,#4b5056); --blue:light-dark(#2872af,#80b8e8); --red:light-dark(#da0016,#ff7683); color:var(--ink); background:var(--soft); font:14px/1.35 Arial,Helvetica,sans-serif; min-height:710px; border:1px solid var(--line); display:flex; flex-direction:column; }
+#synth-layout-review .sx * { box-sizing:border-box }
+#synth-layout-review .sx [hidden] { display:none!important }
+#synth-layout-review .sx h1 {font-size:21px; font-weight:600; margin:0}
+#synth-layout-review .sx h2 {font-size:14px; font-weight:600; margin:0}
+#synth-layout-review .sx p {margin:0}
+#synth-layout-review .sx button, #synth-layout-review .sx select, #synth-layout-review .sx input {font:inherit; color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:4px; padding:6px 8px; min-width:0; max-width:100%}
+#synth-layout-review .sx button {cursor:inherit}
+#synth-layout-review .sx button.primary,#synth-layout-review .sx button[aria-pressed="true"] {background:var(--blue); color:light-dark(#fff,#111b23); border-color:var(--blue)}
+#synth-layout-review .sx .sitebar {height:38px; background:var(--paper); border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; padding:0 14px; gap:14px; font-size:12px}
+#synth-layout-review .sx .brand {font-weight:600; letter-spacing:.04em}
+#synth-layout-review .sx .head {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 14px 9px; border-top:3px solid var(--red)}
+#synth-layout-review .sx .row {display:flex; align-items:center; gap:7px; flex-wrap:wrap}
+#synth-layout-review .sx .toolbar {display:flex; align-items:center; gap:7px; padding:0 14px 10px; flex-wrap:wrap}
+#synth-layout-review .sx .name {width:138px}
+#synth-layout-review .sx .mode {margin-left:auto}
+#synth-layout-review .sx .work {display:grid; gap:9px; padding:0 14px; flex:1; min-height:0}
+#synth-layout-review .sx .module {background:var(--paper); border:1px solid var(--line); border-top:2px solid var(--blue); padding:10px; min-width:0; display:flex; flex-direction:column; gap:8px}
+#synth-layout-review .sx .modulehead {display:flex; align-items:center; justify-content:space-between; gap:8px}
+#synth-layout-review .sx .help {border:0; color:var(--red); background:transparent; padding:0; font-size:12px}
+#synth-layout-review .sx .wave {display:block; width:100%; height:62px; background:var(--soft); color:var(--blue)}
+#synth-layout-review .sx .wave path {fill:none; stroke:currentColor; stroke-width:2; vector-effect:non-scaling-stroke}
+#synth-layout-review .sx .wave line {stroke:var(--line);stroke-width:1}
+#synth-layout-review .sx .wavebox {min-width:0}
+#synth-layout-review .sx .controls {display:flex; gap:9px; justify-content:space-between; flex-wrap:wrap}
+#synth-layout-review .sx .knob {display:flex; flex-direction:column; align-items:center; gap:3px; flex:1; min-width:44px; font-size:12px; text-align:center}
+#synth-layout-review .sx .dial {width:31px; height:31px; border:3px solid var(--line); border-top-color:var(--blue); border-right-color:var(--blue); border-radius:50%; position:relative; background:var(--soft)}
+#synth-layout-review .sx .dial:after {content:""; position:absolute; width:2px; height:10px; left:50%; top:2px; background:var(--blue); transform:rotate(30deg); transform-origin:50% 12px}
+#synth-layout-review .sx .knob input {width:65px; padding:3px 2px; text-align:center; font-size:12px}
+#synth-layout-review .sx .tabs {display:flex; gap:4px}
+#synth-layout-review .sx .tabs button {flex:1; font-size:12px}
+#synth-layout-review .sx .caption {font-size:12px; color:var(--ink); opacity:.75}
+#synth-layout-review .sx .keyboard {margin:10px 14px 0; padding:9px 10px; background:var(--paper); border:1px solid var(--line)}
+#synth-layout-review .sx .keys {display:flex; height:72px; margin-top:8px; position:relative}
+#synth-layout-review .sx .whitekey {flex:1; border-radius:0 0 4px 4px; background:light-dark(#fff,#e5e6e8); color:#292b2e; align-content:end; padding:0 0 5px; font-size:11px}
+#synth-layout-review .sx .blackkey {position:absolute; width:4.2%; height:58%; background:#23252a; border-color:#23252a; border-radius:0 0 3px 3px; z-index:1; padding:0}
+#synth-layout-review .sx .keys button[aria-pressed="true"] {background:var(--blue)}
+#synth-layout-review .sx .output {display:flex; align-items:center; gap:12px}
+#synth-layout-review .sx .output .wavebox {flex:1}
+#synth-layout-review .sx .foot {display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between; padding:8px 14px; font-size:12px}
+#synth-layout-review .sx .song {display:flex; gap:5px; align-items:center; flex-wrap:wrap}
+#synth-layout-review .sx .song select {max-width:160px; font-size:12px; padding:4px}
+#synth-layout-review .sx .song button {padding:4px 7px; font-size:12px}
+#synth-layout-review .sx .side {background:var(--paper); border:1px solid var(--line); padding:12px; display:flex; flex-direction:column; gap:12px; min-width:0}
+#synth-layout-review .sx .side p {font-size:13px}
+#synth-layout-review .sx .side h2 {color:var(--blue)}
+#synth-layout-review .sx .advanced {padding:8px; background:var(--soft); font-size:12px}
+#synth-layout-review .sx .notice {font-size:12px; padding:0 14px 8px; min-height:24px}
+#synth-layout-review .balanced .work {grid-template-columns:1.1fr 1fr; grid-template-areas:"osc env" "filter lfo" "output output"; grid-template-rows:auto auto 76px}
+#synth-layout-review .sx .osc {grid-area:osc} #synth-layout-review .sx .env {grid-area:env} #synth-layout-review .sx .filter {grid-area:filter} #synth-layout-review .sx .lfo {grid-area:lfo} #synth-layout-review .sx .listen {grid-area:output}
+#synth-layout-review .sx .listen .wave {height:40px}
+#synth-layout-review .desk .work {grid-template-columns:1.15fr 1fr .8fr; grid-template-areas:"osc env output" "filter lfo output"}
+#synth-layout-review .desk .listen .output {flex-direction:column; align-items:stretch; flex:1; justify-content:center}
+#synth-layout-review .desk .listen .wave {height:140px}
+#synth-layout-review .desk .listen .controls {justify-content:center}
+#synth-layout-review .racks .work {grid-template-columns:1fr 1fr; grid-template-areas:"osc osc" "filter filter" "env lfo" "output output"; grid-template-rows:auto auto auto 67px}
+#synth-layout-review .racks .osc .body,#synth-layout-review .racks .filter .body {display:grid; grid-template-columns:1fr 1.35fr; gap:15px; align-items:center}
+#synth-layout-review .racks .wave {height:45px}
+#synth-layout-review .racks .module {gap:6px; padding:7px 10px}
+#synth-layout-review .racks .osc .tabs {max-width:240px}
+#synth-layout-review .racks .controls .dial {display:none}
+#synth-layout-review .racks .keys {height:63px}
+#synth-layout-review .learning .mainwrap {display:grid; grid-template-columns:210px 1fr; gap:10px; margin:0 14px; flex:1}
+#synth-layout-review .learning .work {padding:0; grid-template-columns:1fr 1fr; grid-template-areas:"osc env" "filter lfo" "output output"; grid-template-rows:auto auto 69px}
+#synth-layout-review .learning .controls {gap:4px}
+#synth-layout-review .learning .dial {height:25px;width:25px}
+#synth-layout-review .learning .side {border-top:2px solid var(--red)}
+#synth-layout-review .console .mainwrap {display:grid; grid-template-columns:190px 1fr; gap:10px; margin:0 14px; flex:1}
+#synth-layout-review .console .toolbar {padding:0; flex-direction:column; align-items:stretch}
+#synth-layout-review .console .toolbar .name {width:100%}
+#synth-layout-review .console .toolbar .mode {margin-left:0}
+#synth-layout-review .console .work {padding:0; grid-template-columns:1fr 1fr; grid-template-areas:"osc filter" "env lfo" "output output"; grid-template-rows:auto auto 74px}
+#synth-layout-review .console .side .song {margin-top:auto}
+#synth-layout-review .sx .body {display:flex; flex-direction:column; gap:8px}
+@media(max-width:760px) {#synth-layout-review .sx {min-height:710px} #synth-layout-review .sx .sitebar span:last-child {display:none} #synth-layout-review .sx .work {grid-template-columns:1fr 1fr;grid-template-areas:"osc env" "filter lfo" "output output"; grid-template-rows:auto auto auto} #synth-layout-review .learning .mainwrap,#synth-layout-review .console .mainwrap {grid-template-columns:1fr} #synth-layout-review .sx .side {flex-direction:row;flex-wrap:wrap} #synth-layout-review .sx .side p {max-width:280px} #synth-layout-review .sx .side .toolbar {flex-direction:row} #synth-layout-review .desk .listen .output {flex-direction:row} #synth-layout-review .desk .listen .wave {height:40px} #synth-layout-review .sx .toolbar {gap:5px}}
+@media(max-width:490px) {#synth-layout-review .sx .work {display:flex;flex-direction:column} #synth-layout-review .sx .module {min-height:145px} #synth-layout-review .racks .osc .body,#synth-layout-review .racks .filter .body {display:flex} #synth-layout-review .sx .sitebar {font-size:11px} #synth-layout-review .sx .brand {letter-spacing:0} #synth-layout-review .sx .mode {margin-left:0} #synth-layout-review .sx .head h1 {font-size:19px} #synth-layout-review .sx .keys {height:64px} #synth-layout-review .sx .whitekey {font-size:10px;padding:0 0 4px} }
+</style>
+<script>
+(() => {
+ const root = document.getElementById('synth-layout-review')
+ const wave = (kind='sine') => {
+   const paths = {sine:'M0 35 C15 0 35 0 50 35 S85 70 100 35 S135 0 150 35 S185 70 200 35 S235 0 250 35 S285 70 300 35',env:'M0 65 L35 8 L95 32 L210 32 L270 65 L300 65',filter:'M0 9 L150 9 Q195 9 200 19 L225 62 L300 65',saw:'M0 60 L60 10 L60 60 L120 10 L120 60 L180 10 L180 60 L240 10 L240 60 L300 10',square:'M0 60 L0 10 L75 10 L75 60 L150 60 L150 10 L225 10 L225 60 L300 60',triangle:'M0 35 L38 8 L113 62 L188 8 L263 62 L300 35'}
+   return `<div class="wavebox"><svg class="wave" viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="${kind} shape preview"><line x1="0" y1="35" x2="300" y2="35"/><path d="${paths[kind]||paths.sine}"/></svg></div>`
+ }
+ const knobs = items => `<div class="controls">${items.map(([name,value,unit])=>`<label class="knob"><span>${name}</span><span class="dial" aria-hidden="true"></span><input aria-label="${name} (${unit})" value="${value}" inputmode="decimal"><span>${unit}</span></label>`).join('')}</div>`
+ const pick = label => `<select aria-label="${label}" class="wavepick"><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="saw">Sawtooth</option><option value="square">Square</option></select>`
+ const module = (cls,title,content) => `<section class="module ${cls}"><div class="modulehead"><h2>${title}</h2><button class="help cursor-interaction" data-action="help">Explain</button></div>${content}</section>`
+ const osc = () => module('osc','Oscillators',`<div class="tabs" aria-label="Select oscillator">${[1,2,3].map(n=>`<button class="cursor-interaction" data-osc="${n}" aria-pressed="${n===1}">OSC ${n} · ${n===1?'On':'Off'}</button>`).join('')}</div><div class="body"><div>${wave()}<div class="row">${pick('Oscillator waveform')}<label><input type="checkbox" checked aria-label="Oscillator enabled"> Enabled</label></div></div>${knobs([['Level','75','%'],['Pitch','0','st'],['Fine','0','¢'],['Unison','1','voices'],['Detune','10','¢']])}</div>`)
+ const filter = () => module('filter','Filter',`<div class="body"><div>${wave('filter')}<div class="row"><label><input type="checkbox" checked> Enabled</label><span class="caption">Low-pass · 12 dB</span></div></div>${knobs([['Cutoff','2400','Hz'],['Resonance','10','%']])}</div><div class="advanced" hidden>Filter 1 / Filter 2 · Series / Parallel · Oscillator inputs</div>`)
+ const env = () => module('env','Volume envelope',`${wave('env')}${knobs([['Attack','10','ms'],['Decay','220','ms'],['Sustain','70','%'],['Release','350','ms']])}<div class="advanced" hidden>ENV 2 · Assignable envelope <button data-action="env2" class="cursor-interaction">Edit ENV 2</button></div>`)
+ const lfo = () => module('lfo','LFO · movement',`<div class="body"><div>${wave()}<div class="row">${pick('LFO waveform')}<select aria-label="LFO destination"><option>Filter cutoff</option><option>Oscillator pitch</option><option>Output level</option><option>No destination</option></select></div></div>${knobs([['Rate','2.0','Hz'],['Amount','20','%']])}</div><div class="advanced" hidden>Connections · LFO → Filter cutoff · +20% <button data-action="routes" class="cursor-interaction">Edit</button></div>`)
+ const listen = () => module('listen','Listen & look',`<div class="output">${wave()}${knobs([['Master','60','%']])}</div>`)
+ const toolbar = () => `<div class="toolbar"><select aria-label="Starting sounds"><option>Pure Tone</option><option>Pluck</option><option>Soft Pad</option><option>Bass</option><option>Wobble</option></select><input class="name" aria-label="Sound name" value="My sound"><button class="primary cursor-interaction" data-action="save">Save</button><button class="cursor-interaction" data-action="library">Saved sounds</button><button class="cursor-interaction" data-action="reset">Reset</button><button class="cursor-interaction" data-action="stop">Stop sound</button><select class="mode" aria-label="Mode"><option>Beginner</option><option>Advanced</option></select></div>`
+ const song = () => `<div class="song"><span>Example song</span><select aria-label="Example song"><option>Choose a song</option><option>Preview melody</option></select><button class="cursor-interaction" data-action="song">Play</button></div>`
+ const keyboard = () => `<div class="keyboard"><div class="modulehead"><div class="row"><button class="cursor-interaction" data-action="octdown" aria-label="Lower octave">−</button><span class="octlabel">C4–B5</span><button class="cursor-interaction" data-action="octup" aria-label="Raise octave">+</button></div><span class="caption">Play with A W S E D F T G Y H U J</span><button class="help cursor-interaction" data-action="collapse">Collapse</button></div><div class="keys">${Array.from({length:14},(_,i)=>`<button class="whitekey cursor-interaction" aria-label="Piano key ${i+1}" aria-pressed="false">${['C','D','E','F','G','A','B'][i%7]}${i<7?'4':'5'}</button>`).join('')}${[1,2,4,5,6,8,9,11,12,13].map(n=>`<button class="blackkey cursor-interaction" style="left:${n/14*100-2.1}%" aria-label="Black piano key ${n}" aria-pressed="false"></button>`).join('')}</div></div>`
+ const sideHelp = `<aside class="side" aria-label="Learning panel"><h2>Learn while you play</h2><h2 class="helptitle">Waveforms</h2><p class="helpbody">Sine sounds smooth. Sawtooth sounds brighter because it contains more high frequencies.</p><h2>Try this</h2><p>Hold a note and switch from sine to sawtooth. Then lower the filter cutoff.</p><button class="cursor-interaction" data-action="guide">Start beginner guide</button><button class="cursor-interaction" data-action="lessons">All lessons</button><span class="caption">Help stays beside the controls.</span></aside>`
+ root.querySelectorAll('.sx').forEach((screen,index)=>{
+   const workspace = `<div class="work">${osc()}${filter()}${env()}${lfo()}${listen()}</div>`
+   const consoleMode=index===4, learning=index===3
+   screen.innerHTML=`<div class="sitebar"><span>⌂ &nbsp; ← Music</span><span class="brand">Harvard–Westlake</span><span>Teaching Resources</span></div><div class="head"><h1>Synth Explorer</h1><div class="row"><span class="caption">1440 × 900 laptop · layout preview</span>${learning?'':'<button class="cursor-interaction" data-action="guide">Beginner guide</button><button class="cursor-interaction" data-action="lessons">Lessons</button>'}</div></div>${consoleMode?'':toolbar()}<div class="notice" role="status">Layout mockup · controls preview only · no audio or storage</div>${consoleMode?`<div class="mainwrap"><aside class="side" aria-label="Sound controls"><h2>Your sound</h2>${toolbar()}${song()}</aside>${workspace}</div>`:learning?`<div class="mainwrap">${sideHelp}${workspace}</div>`:workspace}${keyboard()}<div class="foot">${consoleMode?'<span class="caption">Presets, saves, and songs in one sidebar</span>':song()}<button class="help cursor-interaction" data-action="concepts">Explore concepts</button></div>`
+   screen.querySelectorAll('button').forEach(b=>b.type='button')
+   const report=msg=>screen.querySelector('.notice').textContent=msg
+   screen.addEventListener('change',e=>{
+     if(e.target.matches('.mode')) {screen.querySelectorAll('.advanced').forEach(el=>el.hidden=e.target.value!=='Advanced');report('Advanced preview: extra controls appear within their modules. Expanded editing would need a separate panel.')}
+     if(e.target.matches('.wavepick')) {const old=e.target.closest('.module').querySelector('.wavebox');old.outerHTML=wave(e.target.value)}
+   })
+   screen.addEventListener('click',e=>{
+     const b=e.target.closest('button');if(!b)return
+     if(b.hasAttribute('data-osc')) {b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));report(`Oscillator ${b.dataset.osc} selected · layout preview`);return}
+     if(b.matches('.whitekey,.blackkey')) {b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');report('Keyboard interaction preview · silent');return}
+     const action=b.dataset.action
+     if(action==='collapse'){const keys=screen.querySelector('.keys');keys.hidden=!keys.hidden;b.textContent=keys.hidden?'Expand':'Collapse';return}
+     if(action==='octdown'||action==='octup'){let oct=Number(screen.dataset.octave||4);oct=Math.max(1,Math.min(6,oct+(action==='octup'?1:-1)));screen.dataset.octave=oct;screen.querySelector('.octlabel').textContent=`C${oct}–B${oct+1}`;return}
+     if(action==='help'){const title=b.closest('.module').querySelector('h2').textContent;if(learning){screen.querySelector('.helptitle').textContent=title;screen.querySelector('.helpbody').textContent=title==='Filter'?'Lower cutoff removes high frequencies, making your sound darker.':`Change one ${title.toLowerCase()} control while holding a note to hear its effect.`}report(`${title}: contextual explanation would open here.`);return}
+     if(action==='song'){b.textContent=b.textContent==='Play'?'Stop':'Play';report('Example song control preview · silent');return}
+     if(action==='reset'){screen.querySelector('.name').value='My sound';report('Reset control preview · application unchanged');return}
+     const messages={save:'Save sound preview · nothing saved',library:'Saved sounds would open in a compact popover.',stop:'Stop sound preview · no audio is running',guide:'Beginner guide would open beside the controls.',lessons:'Lessons link preview · staying on the mockup',concepts:'Concepts: waveforms · pitch · unison · filters · ADSR · LFO',env2:'ENV 2 editor would replace the volume envelope within this module.',routes:'Connection editor would open within the LFO module.'}
+     if(messages[action])report(messages[action])
+   })
+   const settings={keyboardHeight:72,showKnobs:index!==2}
+   const render=()=>{screen.querySelector('.keys').style.height=settings.keyboardHeight+'px';screen.querySelectorAll('.dial').forEach(el=>el.hidden=!settings.showKnobs)}
+   render()
+   if(globalThis.Tweak){const tweak=new Tweak({container:screen,onChange:render});tweak.addSlider(settings,'keyboardHeight',{label:'Keyboard height',min:48,max:110,unit:'px'});tweak.addToggle(settings,'showKnobs',{label:'Show knob dials'})}
+ })
+})()
+</script>

@@ -5,7 +5,7 @@
 Build a React/TypeScript music widget in the existing website that helps a complete beginner create, play, and save a custom instrument.
 
 - Follow the repository’s style guide, shared components, typography, Harvard-Westlake palette, navigation, and panels.
-- Borrow Vital’s arrangement: three stacked oscillators on the left, envelopes and LFO on the right, filters beneath the oscillators, and a keyboard below.
+- Borrow Vital’s arrangement with a compact tabbed oscillator panel on the left (OSC 1, OSC 2, OSC 3, plus Sub in advanced mode), envelopes and LFO on the right, filters beneath the oscillators, and a keyboard below.
 - Show all main sections together on laptops; stack them for usable phone interaction.
 - Use synth-style knobs with editable numeric fields, pointer dragging, keyboard adjustment, and visible units.
 - Include a collapsible explanation panel, live output waveform, and ADSR graphs with draggable handles.

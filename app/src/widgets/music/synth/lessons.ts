@@ -29,7 +29,7 @@ export const LESSONS: Record<string, Lesson> = {
     experiment:
       'Enable oscillator 2, choose triangle, and set its pitch to +12 semitones. Play a note, then turn oscillator 2 off to compare.',
     paragraphs: [
-      'Think of each oscillator as a tiny sound-making machine. Pressing a key tells all enabled oscillators which note to follow. Their shapes, levels, and tuning determine what you hear together.',
+      'Think of each oscillator as a tiny sound-making machine. Use the OSC tabs to switch between their controls; advanced mode also includes a Sub tab. Pressing a key tells all enabled oscillators which note to follow, including layers in other tabs. Their shapes, levels, and tuning determine what you hear together.',
       'Level controls the loudness of one layer. Start with one oscillator, choose a shape, then add a quieter second layer. All three oscillators can play at once, but using all of them is not necessary for an interesting sound.',
       'In advanced mode, each oscillator can enter Filter 1, enter Filter 2, or bypass the filters. Routing changes the path the sound follows; it does not create another oscillator.',
     ],
@@ -118,7 +118,7 @@ export const LESSONS: Record<string, Lesson> = {
     paragraphs: [
       'The volume envelope controls loudness over a note’s lifetime. It starts when you press a key and begins its release when you let go, even if the attack or decay has not finished.',
       'The graph and knobs describe the same shape. Drag its handles to adjust the timing and sustained level. Envelope edits apply to the next note, so release and replay a note after changing its shape.',
-      'Advanced mode provides ENV 2 as a separate modulation source. Drag it to a supported control, or use the connection picker, to shape brightness, tuning, or a layer’s level. The main volume envelope stays connected so releasing keys can still end notes.',
+      'Advanced mode provides ENV 2 as a separate modulation source. Drag it to a supported control, or select the source then a destination’s connection area, to shape brightness, tuning, or a layer’s level. The main volume envelope stays connected so releasing keys can still end notes.',
     ],
     mistake: 'An envelope is triggered by each note; an LFO repeats continuously while the note is sounding.',
     recipe:
@@ -163,9 +163,9 @@ export const LESSONS: Record<string, Lesson> = {
     listen:
       'The knob’s number is the starting setting. Modulation moves the sound around that setting without rewriting the number.',
     experiment:
-      'In advanced mode, drag LFO onto Filter 1 cutoff. Adjust the new connection amount, then connect it to oscillator 1 pitch at a much smaller amount.',
+      'In advanced mode, drag LFO onto Filter 1 cutoff. View the active connection in Modulation connections, then right-click the assigned control to remove it.',
     paragraphs: [
-      'You can drag a source onto a destination’s connection area, or select the source and destination in the routing panel and press Connect. Both methods create the same connection. Adding the same pair again selects its existing amount rather than duplicating it.',
+      'You can drag a source onto a destination’s connection area, or select a source then a destination’s connection area. Modulation connections displays the active connections and their amounts. Right-click an assigned control to remove a connection. Adding the same pair again preserves its existing amount rather than duplicating it.',
       'The LFO moves above and below the starting value. ENV 2 moves from zero toward its peak and sustain, then returns to zero. Negative amounts reverse the movement. Each destination lists the scale of a 100% connection.',
       'Multiple connections add together. Pitch uses cents, filter cutoff moves in octaves, and level and resonance use their own ranges. Large level movements can reverse a signal’s polarity when they cross zero; start with a small amount. Returning to beginner mode preserves advanced connections until you explicitly reset them.',
     ],
@@ -255,7 +255,7 @@ export const ADVANCED_GUIDE = [
   {
     topic: 'routing',
     title: 'Connect a source',
-    text: 'Drag LFO onto the connection area beneath Filter 1 cutoff, or choose them in the routing panel and press Connect. Play a note and adjust the connection amount.',
+    text: 'Drag LFO onto the connection area beneath Filter 1 cutoff, or select LFO then the destination’s connection area. Play a note and view the active connection in Modulation connections.',
   },
   {
     topic: 'envelopes',

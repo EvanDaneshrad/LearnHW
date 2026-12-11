@@ -125,7 +125,7 @@ function Module({
       <header className="sy-module-header">
         <div>
           <h2>{title}</h2>
-          {subtitle && <p>{subtitle}</p>}
+          {subtitle && <p className="sy-sr">{subtitle}</p>}
         </div>
         <Help topic={topic} onHelp={onHelp} />
       </header>
@@ -138,8 +138,12 @@ export default function SynthExplorer() {
   const [patch, setPatch] = useState(initial.patch),
     patchRef = useRef(patch)
   const [advanced, setAdvanced] = useState(initial.advanced)
+  const [activeOscillator, setActiveOscillator] = useState(0)
+  const oscillatorTabs = useRef<(HTMLButtonElement | null)[]>([])
+  const [activeFilter, setActiveFilter] = useState(0)
+  const filterTabs = useRef<(HTMLButtonElement | null)[]>([])
   const [keyboardCollapsed, setKeyboardCollapsed] = useState(false)
-  const [keyboardHeight, setKeyboardHeight] = useState(105)
+  const [keyboardHeight, setKeyboardHeight] = useState(80)
   const [maxKeyboardHeight, setMaxKeyboardHeight] = useState(keyboardHeightLimit)
   const keyboardDrag = useRef<{ pointerId: number; y: number; height: number } | null>(null)
   const [tutorial, setTutorial] = useState<Tutorial | undefined>(initial.tutorial)
@@ -149,10 +153,8 @@ export default function SynthExplorer() {
   const [storageFailed, setStorageFailed] = useState(false)
   const [engine, setEngine] = useState<SynthEngine>(),
     engineRef = useRef<SynthEngine | undefined>(undefined)
-  const [armed, setArmed] = useState<Source | null>(null),
-    [target, setTarget] = useState<Target>('f0.cutoff')
-  const [source, setSource] = useState<Source>('lfo'),
-    [octave, setOctave] = useState(4)
+  const [armed, setArmed] = useState<Source | null>(null)
+  const [octave, setOctave] = useState(4)
   const [pressed, setPressed] = useState<number[]>([]),
     held = useRef(new Map<string, number>())
   const [selectedSong, setSelectedSong] = useState(SONGS[0]?.id ?? '')
@@ -160,6 +162,7 @@ export default function SynthExplorer() {
   const songPlayer = useRef<SongPlayer | null>(null)
   const songRequest = useRef(0)
   const helpPanel = useRef<HTMLElement>(null)
+  const helpTrigger = useRef<HTMLElement | null>(null)
   patchRef.current = patch
   function update(next: Patch | ((p: Patch) => Patch)) {
     setPatch(next)
@@ -322,6 +325,9 @@ export default function SynthExplorer() {
     }
   }, [octave])
   function explain(topic: string) {
+    if (document.activeElement instanceof HTMLElement && !helpPanel.current?.contains(document.activeElement)) {
+      helpTrigger.current = document.activeElement
+    }
     setHelp(topic)
     requestAnimationFrame(() => helpPanel.current?.focus())
   }
@@ -329,12 +335,17 @@ export default function SynthExplorer() {
     update((p) =>
       p.routes.some((r) => r.source === src && r.target === dest) ? p : setConnection(p, src, dest, 0.2),
     )
-    setSource(src)
-    setTarget(dest)
     setArmed(null)
     setMessage(
-      `Connected ${src === 'lfo' ? 'LFO' : 'ENV 2'} to ${TARGETS.find((t) => t.id === dest)!.label}. Adjust its amount in Modulation connections.`,
+      `Connected ${src === 'lfo' ? 'LFO' : 'ENV 2'} to ${TARGETS.find((t) => t.id === dest)!.label}. View it in Modulation connections.`,
     )
+  }
+  function disconnect(src: Source, dest: Target) {
+    update((p) => ({
+      ...p,
+      routes: p.routes.filter((r) => r.source !== src || r.target !== dest),
+    }))
+    setMessage(`Removed ${src === 'lfo' ? 'LFO' : 'ENV 2'} from ${TARGETS.find((t) => t.id === dest)!.label}.`)
   }
   function saveLibrary(next: Patch[]) {
     setLibrary(next)
@@ -373,7 +384,6 @@ export default function SynthExplorer() {
     setTutorial({ advanced: isAdvanced, step: 0, backup: clone(patch), previousMode: advanced })
     setAdvanced(isAdvanced)
     load(isAdvanced ? PRESETS[4] : PRESETS[0])
-    explain(isAdvanced ? 'routing' : 'keyboard')
   }
   function finishGuide(keep: boolean) {
     if (!tutorial) return
@@ -384,6 +394,10 @@ export default function SynthExplorer() {
     setTutorial(undefined)
     setMessage(keep ? 'Lesson sound kept. Give it a name and save it.' : 'Your original sound is restored.')
   }
+  const selectedOscillator = activeOscillator === 3 && !advanced ? 0 : activeOscillator
+  const selectedFilter = advanced ? activeFilter : 0
+  const oscillatorTabItems = patch.oscillators.map((o, i) => ({ label: `OSC ${i + 1}`, enabled: o.enabled }))
+  if (advanced) oscillatorTabItems.push({ label: 'Sub', enabled: patch.sub.enabled })
   const summary = advancedSummary(patch),
     lesson = help ? LESSONS[help] : null
   const guideSteps = tutorial?.advanced ? ADVANCED_GUIDE : GUIDE,
@@ -430,133 +444,13 @@ export default function SynthExplorer() {
             </Link>
           </div>
         </section>
-        <div className="sy-toolbar panel">
-          <label>
-            Mode
-            <select
-              aria-label="Mode"
-              value={advanced ? 'advanced' : 'beginner'}
-              onChange={(e) => {
-                setAdvanced(e.target.value === 'advanced')
-                setArmed(null)
-              }}
-            >
-              <option value="beginner">Beginner</option>
-              <option value="advanced">Advanced</option>
-            </select>
-          </label>
-          <label>
-            Starting sounds
-            <select
-              aria-label="Starting sounds"
-              value=""
-              onChange={(e) => {
-                if (e.target.value !== '') {
-                  const preset = PRESETS[Number(e.target.value)]
-                  load(preset)
-                  setOctave(PRESET_OCTAVES[preset.name] ?? 4)
-                }
-              }}
-            >
-              <option value="" disabled>
-                Choose a preset
-              </option>
-              {PRESETS.map((p, i) => (
-                <option key={p.name} value={i}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="sy-name">
-            Sound name
-            <input
-              aria-label="Sound name"
-              value={patch.name}
-              maxLength={60}
-              onChange={(e) => update((p) => ({ ...p, name: e.target.value }))}
-            />
-          </label>
-          <button className="btn" onClick={save} disabled={Boolean(tutorial)}>
-            Save sound
-          </button>
-          <button
-            type="button"
-            className="btn btn--outline"
-            onClick={() => {
-              load(DEFAULT_PATCH)
-              setArmed(null)
-              setMessage('Sound controls reset to defaults.')
-            }}
-          >
-            Reset sound
-          </button>
-          <button
-            className="btn btn--outline"
-            onClick={() => {
-              panic()
-              setMessage('All notes stopped.')
-            }}
-          >
-            Stop sound
-          </button>
-        </div>
         <p className="sy-status" role="status">
           {message}
         </p>
-        {SONGS.length > 0 && <section className="panel sy-song-player" aria-labelledby="sy-songs-title">
-          <div>
-            <h2 id="sy-songs-title">Example songs</h2>
-            <p>Hear your current sound play a song. Turn knobs while it plays to hear the difference.</p>
-          </div>
-          <div className="sy-song-actions">
-            <label htmlFor="sy-song">Song</label>
-            <select id="sy-song" value={selectedSong} onChange={(e) => {
-              stopSong()
-              setSelectedSong(e.target.value)
-            }}>
-              {SONGS.map((song) => <option key={song.id} value={song.id}>{song.name}</option>)}
-            </select>
-            <button type="button" className="btn" onClick={() => {
-              const song = SONGS.find((entry) => entry.id === selectedSong)
-              if (song) void startSong(song)
-            }}>
-              {playingSong ? 'Restart song' : 'Play song'}
-            </button>
-            <button type="button" className="btn btn--outline" disabled={!playingSong} onClick={() => {
-              stopSong()
-              setMessage('Example song stopped.')
-            }}>Stop song</button>
-          </div>
-        </section>}
         {storageFailed && (
           <p className="alert">
             Browser storage is unavailable. You can keep playing, but your sounds will only stay for this session.
           </p>
-        )}
-        {library.length > 0 && (
-          <details className="sy-library panel">
-            <summary>My saved sounds ({library.length})</summary>
-            <div className="sy-saved-grid">
-              {library.map((p, i) => (
-                <div key={p.name}>
-                  <span>{p.name}</span>
-                  <button className="btn btn--outline btn--sm" onClick={() => load(p)}>
-                    Load<span className="sy-sr"> {p.name}</span>
-                  </button>
-                  <button
-                    className="sy-help"
-                    onClick={() => {
-                      saveLibrary(library.filter((_, n) => n !== i))
-                      setMessage(`Deleted saved sound ${p.name}. The current working sound is unchanged.`)
-                    }}
-                  >
-                    Delete<span className="sy-sr"> {p.name}</span>
-                  </button>
-                </div>
-              ))}
-            </div>
-          </details>
         )}
         {!advanced && summary.length > 0 && (
           <div className="sy-advanced-notice panel">
@@ -600,7 +494,6 @@ export default function SynthExplorer() {
                 onClick={() => {
                   const step = tutorial.step - 1
                   setTutorial({ ...tutorial, step })
-                  explain(guideSteps[step].topic)
                 }}
               >
                 Previous
@@ -614,7 +507,6 @@ export default function SynthExplorer() {
                   onClick={() => {
                     const step = tutorial.step + 1
                     setTutorial({ ...tutorial, step })
-                    explain(guideSteps[step].topic)
                   }}
                 >
                   Next step
@@ -631,115 +523,297 @@ export default function SynthExplorer() {
             advanced,
             armed,
             connect,
-            count: (t) => patch.routes.filter((r) => r.target === t).length,
+            sources: (t) => patch.routes.filter((r) => r.target === t).map((r) => r.source),
+            disconnect,
           }}
         >
-          <div className={`sy-workspace${lesson ? ' sy-workspace--help' : ''}`}>
+          <div className="sy-workspace">
+            <div className="sy-sidebar">
+              <aside className="panel sy-console" aria-label="Sound controls" hidden={Boolean(lesson)}>
+                <h2>Sound controls</h2>
+                <div className="sy-toolbar">
+                  <label>
+                    Mode
+                    <select
+                      aria-label="Mode"
+                      value={advanced ? 'advanced' : 'beginner'}
+                      onChange={(e) => {
+                        setAdvanced(e.target.value === 'advanced')
+                        setArmed(null)
+                      }}
+                    >
+                      <option value="beginner">Beginner</option>
+                      <option value="advanced">Advanced</option>
+                    </select>
+                  </label>
+                  <label>
+                    Starting sounds
+                    <select
+                      aria-label="Starting sounds"
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value !== '') {
+                          const preset = PRESETS[Number(e.target.value)]
+                          load(preset)
+                          setOctave(PRESET_OCTAVES[preset.name] ?? 4)
+                        }
+                      }}
+                    >
+                      <option value="" disabled>
+                        Choose a preset
+                      </option>
+                      {PRESETS.map((p, i) => (
+                        <option key={p.name} value={i}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="sy-name">
+                    Sound name
+                    <input
+                      aria-label="Sound name"
+                      value={patch.name}
+                      maxLength={60}
+                      onChange={(e) => update((p) => ({ ...p, name: e.target.value }))}
+                    />
+                  </label>
+                  <button className="btn" onClick={save} disabled={Boolean(tutorial)}>
+                    Save sound
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--outline"
+                    onClick={() => {
+                      load(DEFAULT_PATCH)
+                      setArmed(null)
+                      setMessage('Sound controls reset to defaults.')
+                    }}
+                  >
+                    Reset sound
+                  </button>
+                  <button
+                    className="btn btn--outline"
+                    onClick={() => {
+                      panic()
+                      setMessage('All notes stopped.')
+                    }}
+                  >
+                    Stop sound
+                  </button>
+                </div>
+                {SONGS.length > 0 && <section className="sy-song-player" aria-labelledby="sy-songs-title">
+                  <div>
+                    <h2 id="sy-songs-title">Example songs</h2>
+                    <p className="sy-sr">Hear your current sound play a song. Turn knobs while it plays to hear the difference.</p>
+                  </div>
+                  <div className="sy-song-actions">
+                    <label htmlFor="sy-song">Song</label>
+                    <select id="sy-song" value={selectedSong} onChange={(e) => {
+                      stopSong()
+                      setSelectedSong(e.target.value)
+                    }}>
+                      {SONGS.map((song) => <option key={song.id} value={song.id}>{song.name}</option>)}
+                    </select>
+                    <button type="button" className="btn" onClick={() => {
+                      const song = SONGS.find((entry) => entry.id === selectedSong)
+                      if (song) void startSong(song)
+                    }}>
+                      {playingSong ? 'Restart song' : 'Play song'}
+                    </button>
+                    <button type="button" className="btn btn--outline" disabled={!playingSong} onClick={() => {
+                      stopSong()
+                      setMessage('Example song stopped.')
+                    }}>Stop song</button>
+                  </div>
+                </section>}
+                {library.length > 0 && (
+                  <details className="sy-library">
+                    <summary>My saved sounds ({library.length})</summary>
+                    <div className="sy-saved-grid">
+                      {library.map((p, i) => (
+                        <div key={p.name}>
+                          <span>{p.name}</span>
+                          <button className="btn btn--outline btn--sm" onClick={() => load(p)}>
+                            Load<span className="sy-sr"> {p.name}</span>
+                          </button>
+                          <button
+                            className="sy-help"
+                            onClick={() => {
+                              saveLibrary(library.filter((_, n) => n !== i))
+                              setMessage(`Deleted saved sound ${p.name}. The current working sound is unchanged.`)
+                            }}
+                          >
+                            Delete<span className="sy-sr"> {p.name}</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                )}
+              </aside>
+              {lesson && (
+                <aside ref={helpPanel} tabIndex={-1} className="panel sy-help-panel" aria-label={lesson.title}>
+                  <div className="sy-module-header">
+                    <span className="eyebrow">Learn while you play</span>
+                    <button className="sy-help" onClick={() => {
+                      setHelp(null)
+                      requestAnimationFrame(() => helpTrigger.current?.focus())
+                    }}>
+                      Close
+                    </button>
+                  </div>
+                  <h2>{lesson.title}</h2>
+                  <p>{lesson.short}</p>
+                  <h3>Listen for</h3>
+                  <p>{lesson.listen}</p>
+                  <h3>Try this</h3>
+                  <p>{lesson.experiment}</p>
+                  <Link className="btn btn--outline" to={`/music/learn/${help}`}>
+                    Open full lesson
+                  </Link>
+                  <p className="sy-caption">Your sound is remembered when you visit a lesson.</p>
+                </aside>
+              )}
+            </div>
+
             <div className="sy-instrument">
               <div className="sy-left">
-                {patch.oscillators.map((o, i) => (
-                  <Module
-                    key={i}
-                    title={`Oscillator ${i + 1}`}
-                    subtitle="The sound source"
-                    topic="oscillators"
-                    onHelp={explain}
-                  >
-                    <div className="sy-osc-top">
-                      <label className="sy-enable">
-                        <input
-                          type="checkbox"
-                          aria-label={`Oscillator ${i + 1} enabled`}
-                          checked={o.enabled}
-                          onChange={(e) => osc(i, { enabled: e.target.checked })}
-                        />
-                        Enabled
-                      </label>
-                      <Help topic="waveforms" onHelp={explain} />
-                      {advanced && (
-                        <label>
-                          Send to
-                          <select
-                            aria-label={`Oscillator ${i + 1} filter destination`}
-                            value={o.route}
-                            onChange={(e) => osc(i, { route: e.target.value as Oscillator['route'] })}
-                          >
-                            <option value="f1">Filter 1</option>
-                            <option value="f2">Filter 2</option>
-                            <option value="bypass">Bypass filters</option>
-                          </select>
+                <Module title="Oscillators" subtitle="The sound sources"
+                  topic={selectedOscillator === 3 ? 'sub' : 'oscillators'} onHelp={explain}>
+                  <div className="sy-osc-tabs" role="tablist" aria-label="Oscillators">
+                    {oscillatorTabItems.map((o, i) => (
+                      <button
+                        key={i}
+                        ref={(element) => { oscillatorTabs.current[i] = element }}
+                        type="button"
+                        role="tab"
+                        id={`sy-osc-tab-${i}`}
+                        aria-controls={`sy-osc-panel-${i}`}
+                        aria-selected={selectedOscillator === i}
+                        tabIndex={selectedOscillator === i ? 0 : -1}
+                        onClick={() => setActiveOscillator(i)}
+                        onKeyDown={(event) => {
+                          const count = oscillatorTabItems.length
+                          const next = event.key === 'ArrowRight' ? (i + 1) % count
+                            : event.key === 'ArrowLeft' ? (i + count - 1) % count
+                            : event.key === 'Home' ? 0
+                            : event.key === 'End' ? count - 1 : null
+                          if (next === null) return
+                          event.preventDefault()
+                          setActiveOscillator(next)
+                          oscillatorTabs.current[next]?.focus()
+                        }}
+                      >
+                        <span>{o.label}</span>
+                        <span className="sy-osc-tab-status">{o.enabled ? 'On' : 'Off'}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {patch.oscillators.map((o, i) => (
+                    <div
+                      key={i}
+                      role="tabpanel"
+                      id={`sy-osc-panel-${i}`}
+                      aria-labelledby={`sy-osc-tab-${i}`}
+                      hidden={selectedOscillator !== i}
+                    >
+                      <div className="sy-osc-top">
+                        <label className="sy-enable">
+                          <input
+                            type="checkbox"
+                            aria-label={`Oscillator ${i + 1} enabled`}
+                            checked={o.enabled}
+                            onChange={(e) => osc(i, { enabled: e.target.checked })}
+                          />
+                          Enabled
                         </label>
-                      )}
-                    </div>
-                    <div className={o.enabled ? '' : 'sy-module-muted'}>
-                      <div className="sy-osc-shape">
-                        <WaveSketch wave={o.wave} />
-                        <WavePicker
-                          value={o.wave}
-                          onChange={(wave) => osc(i, { wave })}
-                          label={`Oscillator ${i + 1} waveform`}
-                        />
+                        <Help topic="waveforms" onHelp={explain} />
+                        {advanced && (
+                          <label>
+                            Send to
+                            <select
+                              aria-label={`Oscillator ${i + 1} filter destination`}
+                              value={o.route}
+                              onChange={(e) => osc(i, { route: e.target.value as Oscillator['route'] })}
+                            >
+                              <option value="f1">Filter 1</option>
+                              <option value="f2">Filter 2</option>
+                              <option value="bypass">Bypass filters</option>
+                            </select>
+                          </label>
+                        )}
                       </div>
-                      <div className="sy-controls">
-                        <Knob
-                          label={`OSC ${i + 1} level`}
-                          value={o.level}
-                          min={0}
-                          max={1}
-                          multiplier={100}
-                          unit="%"
-                          target={`o${i}.level` as Target}
-                          onChange={(level) => osc(i, { level })}
-                        />
-                        <PitchKnob
-                          label={`OSC ${i + 1} pitch`}
-                          value={o.pitch}
-                          target={`o${i}.pitch` as Target}
-                          onChange={(pitch) => osc(i, { pitch })}
-                        />
-                        <Knob
-                          label={`OSC ${i + 1} fine`}
-                          value={o.fine}
-                          min={-100}
-                          max={100}
-                          step={1}
-                          unit="ct"
-                          onChange={(fine) => osc(i, { fine })}
-                        />
-                        <Knob
-                          label={`OSC ${i + 1} unison`}
-                          value={o.voices}
-                          min={1}
-                          max={MAX_UNISON_VOICES}
-                          step={1}
-                          unit="copies"
-                          onChange={(voices) => osc(i, { voices })}
-                        />
-                        <Knob
-                          label={`OSC ${i + 1} detune`}
-                          value={o.detune}
-                          min={-50}
-                          max={50}
-                          step={1}
-                          unit="ct"
-                          onChange={(detune) => osc(i, { detune })}
-                        />
+                      <div className={o.enabled ? '' : 'sy-module-muted'}>
+                        <div className="sy-osc-shape">
+                          <WaveSketch wave={o.wave} />
+                          <WavePicker
+                            value={o.wave}
+                            onChange={(wave) => osc(i, { wave })}
+                            label={`Oscillator ${i + 1} waveform`}
+                          />
+                        </div>
+                        <div className="sy-controls">
+                          <Knob
+                            label={`OSC ${i + 1} level`}
+                            value={o.level}
+                            min={0}
+                            max={1}
+                            multiplier={100}
+                            unit="%"
+                            target={`o${i}.level` as Target}
+                            onChange={(level) => osc(i, { level })}
+                          />
+                          <PitchKnob
+                            label={`OSC ${i + 1} pitch`}
+                            value={o.pitch}
+                            target={`o${i}.pitch` as Target}
+                            onChange={(pitch) => osc(i, { pitch })}
+                          />
+                          <Knob
+                            label={`OSC ${i + 1} fine`}
+                            value={o.fine}
+                            min={-100}
+                            max={100}
+                            step={1}
+                            unit="ct"
+                            onChange={(fine) => osc(i, { fine })}
+                          />
+                          <Knob
+                            label={`OSC ${i + 1} unison`}
+                            value={o.voices}
+                            min={1}
+                            max={MAX_UNISON_VOICES}
+                            step={1}
+                            unit="copies"
+                            onChange={(voices) => osc(i, { voices })}
+                          />
+                          <Knob
+                            label={`OSC ${i + 1} detune`}
+                            value={o.detune}
+                            min={-50}
+                            max={50}
+                            step={1}
+                            unit="ct"
+                            onChange={(detune) => osc(i, { detune })}
+                          />
+                        </div>
+                      </div>
+                      <div className="sy-feature-links">
+                        <Help topic="pitch" onHelp={explain} />
+                        <Help topic="unison" onHelp={explain} />
+                        {!o.enabled && <span>Enable to hear this layer.</span>}
                       </div>
                     </div>
-                    <div className="sy-feature-links">
-                      <Help topic="pitch" onHelp={explain} />
-                      <Help topic="unison" onHelp={explain} />
-                      {!o.enabled && <span>Enable to hear this layer.</span>}
+                  ))}
+                  {advanced && (
+                    <div role="tabpanel" id="sy-osc-panel-3" aria-labelledby="sy-osc-tab-3"
+                      hidden={selectedOscillator !== 3}>
+                      <SubOscillator value={patch.sub}
+                        onChange={(values) => update((p) => ({ ...p, sub: { ...p.sub, ...values } }))} />
                     </div>
-                  </Module>
-                ))}
-                {advanced && (
-                  <Module title="Sub oscillator" subtitle="A single layer for low-end weight"
-                    topic="sub" onHelp={explain}>
-                    <SubOscillator value={patch.sub}
-                      onChange={(values) => update((p) => ({ ...p, sub: { ...p.sub, ...values } }))} />
-                  </Module>
-                )}
+                  )}
+                </Module>
                 <Module
                   title={advanced ? 'Filters' : 'Filter · shape the brightness'}
                   topic="filters"
@@ -761,9 +835,47 @@ export default function SynthExplorer() {
                       </select>
                     </label>
                   )}
-                  <div className={advanced ? 'sy-filter-pair' : 'sy-filter-single'}>
+                  {advanced && (
+                    <div className="sy-osc-tabs sy-filter-tabs" role="tablist" aria-label="Filters">
+                      {patch.filters.map((f, i) => (
+                        <button
+                          key={i}
+                          ref={(element) => { filterTabs.current[i] = element }}
+                          type="button"
+                          role="tab"
+                          id={`sy-filter-tab-${i}`}
+                          aria-controls={`sy-filter-panel-${i}`}
+                          aria-selected={selectedFilter === i}
+                          tabIndex={selectedFilter === i ? 0 : -1}
+                          onClick={() => setActiveFilter(i)}
+                          onKeyDown={(event) => {
+                            const count = patch.filters.length
+                            const next = event.key === 'ArrowRight' ? (i + 1) % count
+                              : event.key === 'ArrowLeft' ? (i + count - 1) % count
+                              : event.key === 'Home' ? 0
+                              : event.key === 'End' ? count - 1 : null
+                            if (next === null) return
+                            event.preventDefault()
+                            setActiveFilter(next)
+                            filterTabs.current[next]?.focus()
+                          }}
+                        >
+                          <span>Filter {i + 1}</span>
+                          <span className="sy-osc-tab-status">{f.enabled ? 'On' : 'Bypassed'}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="sy-filter-panels">
                     {patch.filters.slice(0, advanced ? 2 : 1).map((f, i) => (
-                      <div className={`sy-filter-card${f.enabled ? '' : ' sy-filter-card--bypassed'}`} key={i}>
+                      <div
+                        className={`sy-filter-card${f.enabled ? '' : ' sy-filter-card--bypassed'}`}
+                        key={i}
+                        role={advanced ? 'tabpanel' : undefined}
+                        id={`sy-filter-panel-${i}`}
+                        aria-labelledby={advanced ? `sy-filter-tab-${i}` : undefined}
+                        hidden={selectedFilter !== i}
+                      >
                         <div className="sy-filter-header">
                           <label className="sy-enable">
                             <input
@@ -893,14 +1005,14 @@ export default function SynthExplorer() {
                   onHelp={explain}
                   color="var(--hw-secondary-orange)"
                 >
-                  {advanced && sourceButton('lfo')}
                   <WaveSketch wave={patch.lfo.wave} />
                   <WavePicker
                     label="LFO waveform"
                     value={patch.lfo.wave}
                     onChange={(wave) => update((p) => ({ ...p, lfo: { ...p.lfo, wave } }))}
                   />
-                  <div className="sy-controls">
+                  <div className={`sy-controls${advanced ? ' sy-lfo-controls--advanced' : ''}`}>
+                    {advanced && sourceButton('lfo')}
                     <Knob
                       label="LFO rate"
                       value={patch.lfo.rate}
@@ -968,10 +1080,12 @@ export default function SynthExplorer() {
                       </button>
                     </p>
                   )}
-                  <p className="sy-caption">
+                  <p className="sy-caption sy-module-tip">
                     Rate is repeats per second. Small amounts work best for gentle pitch movement.
                   </p>
                 </Module>
+              </div>
+              <div className="sy-monitor">
                 {advanced && (
                   <Module
                     title="Modulation connections"
@@ -979,48 +1093,13 @@ export default function SynthExplorer() {
                     onHelp={explain}
                     color="var(--hw-secondary-green)"
                   >
-                    <p className="sy-caption">
-                      Drag a source onto a knob’s connection area, select a source then a destination area, or
-                      use these selectors.
-                    </p>
-                    <div className="sy-routing-picker">
-                      <label>
-                        Source
-                        <select
-                          aria-label="Modulation source"
-                          value={source}
-                          onChange={(e) => setSource(e.target.value as Source)}
-                        >
-                          <option value="lfo">LFO</option>
-                          <option value="env2">ENV 2</option>
-                        </select>
-                      </label>
-                      <label>
-                        Destination
-                        <select
-                          aria-label="Modulation destination"
-                          value={target}
-                          onChange={(e) => setTarget(e.target.value as Target)}
-                        >
-                          {TARGETS.map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {t.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <button className="btn" onClick={() => connect(source, target)}>
-                        Connect
-                      </button>
-                    </div>
-                    {patch.routes.length === 0 && (
-                      <p>No connections yet. Choose a source and destination to begin.</p>
-                    )}
-                    <div className="sy-connections">
+                    <p className="sy-caption">Active connections and their amounts.</p>
+                    {patch.routes.length === 0 && <p>No active connections.</p>}
+                    <ul className="sy-connections" aria-label="Active modulation connections">
                       {patch.routes.map((r) => {
                         const t = TARGETS.find((t) => t.id === r.target)!
                         return (
-                          <div className="sy-connection" key={r.source + r.target}>
+                          <li className="sy-connection" key={r.source + r.target}>
                             <div>
                               <strong>
                                 {r.source === 'lfo' ? 'LFO' : 'ENV 2'} → {t.label}
@@ -1029,35 +1108,14 @@ export default function SynthExplorer() {
                                 100%: {t.unit}
                                 {r.source === 'env2' ? ' (one direction)' : ''}
                               </p>
-                              <button
-                                className="sy-help"
-                                onClick={() =>
-                                  update((p) => ({
-                                    ...p,
-                                    routes: p.routes.filter(
-                                      (c) => c.source !== r.source || c.target !== r.target,
-                                    ),
-                                  }))
-                                }
-                              >
-                                Remove connection
-                              </button>
                             </div>
-                            <Knob
-                              label={`${r.source === 'lfo' ? 'LFO' : 'ENV 2'} to ${t.label} amount`}
-                              value={r.amount}
-                              min={-1}
-                              max={1}
-                              multiplier={100}
-                              unit="%"
-                              onChange={(amount) =>
-                                update((p) => setConnection(p, r.source, r.target, amount))
-                              }
-                            />
-                          </div>
+                            <span className="sy-connection-amount" aria-label="Amount">
+                              {Math.round(r.amount * 100)}%
+                            </span>
+                          </li>
                         )
                       })}
-                    </div>
+                    </ul>
                   </Module>
                 )}
                 <Module
@@ -1080,32 +1138,12 @@ export default function SynthExplorer() {
                     />
                     <p className="sy-caption">
                       Play the same note while changing one control at a time. The wave above shows the sound
-                      leaving the synth.
+                      leaving the synth, after processing.
                     </p>
                   </div>
                 </Module>
               </div>
             </div>
-            {lesson && (
-              <aside ref={helpPanel} tabIndex={-1} className="panel sy-help-panel" aria-label={lesson.title}>
-                <div className="sy-module-header">
-                  <span className="eyebrow">Learn while you play</span>
-                  <button className="sy-help" onClick={() => setHelp(null)}>
-                    Close
-                  </button>
-                </div>
-                <h2>{lesson.title}</h2>
-                <p>{lesson.short}</p>
-                <h3>Listen for</h3>
-                <p>{lesson.listen}</p>
-                <h3>Try this</h3>
-                <p>{lesson.experiment}</p>
-                <Link className="btn btn--outline" to={`/music/learn/${help}`}>
-                  Open full lesson
-                </Link>
-                <p className="sy-caption">Your sound is remembered when you visit a lesson.</p>
-              </aside>
-            )}
             <section className="panel sy-keyboard-panel" aria-label="Play your instrument">
               {!keyboardCollapsed && (
                 <div
@@ -1254,8 +1292,8 @@ export default function SynthExplorer() {
             </section>
           </div>
         </RoutingContext.Provider>
-        <section className="sy-bottom-help">
-          <h2>Explore the concepts</h2>
+        <details className="sy-bottom-help">
+          <summary>Explore the concepts</summary>
           <div className="sy-feature-links">
             {Object.entries(LESSONS).map(([id, l]) => (
               <button key={id} className="sy-help" onClick={() => explain(id)}>
@@ -1263,7 +1301,7 @@ export default function SynthExplorer() {
               </button>
             ))}
           </div>
-        </section>
+        </details>
       </div>
     </main>
   )
