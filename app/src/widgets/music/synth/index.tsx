@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { SynthEngine } from './engine'
 import { SongPlayer, type Song } from './song-player'
@@ -145,14 +145,11 @@ export default function SynthExplorer() {
   const [keyboardCollapsed, setKeyboardCollapsed] = useState(false)
   const [keyboardHeight, setKeyboardHeight] = useState(MIN_KEYBOARD_HEIGHT)
   const [maxKeyboardHeight, setMaxKeyboardHeight] = useState(keyboardHeightLimit)
-  const keyboardPanel = useRef<HTMLElement>(null)
-  const keyboardBottom = useRef<number | null>(null)
   const keyboardDrag = useRef<{
     pointerId: number
     y: number
     height: number
     scale: number
-    bottom: number
   } | null>(null)
   const [tutorial, setTutorial] = useState<Tutorial | undefined>(initial.tutorial)
   const [library, setLibrary] = useState(readLibrary)
@@ -189,17 +186,8 @@ export default function SynthExplorer() {
   function resizeKeyboard(height: number) {
     const next = Math.max(MIN_KEYBOARD_HEIGHT, Math.min(keyboardHeightLimit(), Math.round(height)))
     if (next === keyboardHeight) return
-    keyboardBottom.current = keyboardDrag.current?.bottom ?? keyboardPanel.current?.getBoundingClientRect().bottom ?? null
     setKeyboardHeight(next)
   }
-  useLayoutEffect(() => {
-    if (keyboardBottom.current === null || !keyboardPanel.current) return
-    // Scroll the controls upward by the added height, keeping the keyboard's
-    // bottom at the same viewport position without covering the controls.
-    const delta = keyboardPanel.current.getBoundingClientRect().bottom - keyboardBottom.current
-    window.scrollBy({ top: delta, behavior: 'instant' })
-    keyboardBottom.current = null
-  }, [keyboardHeight])
   useEffect(() => {
     const onResize = () => {
       const limit = keyboardHeightLimit()
@@ -1173,54 +1161,7 @@ export default function SynthExplorer() {
                 </Module>
               </div>
             </div>
-            <section ref={keyboardPanel} className="panel sy-keyboard-panel" aria-label="Play your instrument">
-              {!keyboardCollapsed && (
-                <div
-                  className="sy-keyboard-resize"
-                  role="separator"
-                  tabIndex={0}
-                  aria-label="Resize keyboard"
-                  aria-orientation="horizontal"
-                  aria-controls="sy-keyboard-content"
-                  aria-valuemin={MIN_KEYBOARD_HEIGHT}
-                  aria-valuemax={maxKeyboardHeight}
-                  aria-valuenow={keyboardHeight}
-                  aria-valuetext={`${keyboardHeight} pixels tall`}
-                  title="Drag up or down to resize the keyboard. Use arrow keys when focused."
-                  onPointerDown={(e) => {
-                    if (e.button !== 0 || keyboardDrag.current) return
-                    e.preventDefault()
-                    e.currentTarget.focus()
-                    e.currentTarget.setPointerCapture(e.pointerId)
-                    keyboardDrag.current = {
-                      pointerId: e.pointerId,
-                      y: e.clientY,
-                      height: keyboardHeight,
-                      scale: e.currentTarget.getBoundingClientRect().height / e.currentTarget.offsetHeight,
-                      bottom: keyboardPanel.current!.getBoundingClientRect().bottom,
-                    }
-                  }}
-                  onPointerMove={(e) => {
-                    const drag = keyboardDrag.current
-                    if (drag?.pointerId === e.pointerId) resizeKeyboard(drag.height + (drag.y - e.clientY) / drag.scale)
-                  }}
-                  onPointerUp={(e) => {
-                    if (keyboardDrag.current?.pointerId !== e.pointerId) return
-                    keyboardDrag.current = null
-                    e.currentTarget.releasePointerCapture(e.pointerId)
-                  }}
-                  onPointerCancel={() => { keyboardDrag.current = null }}
-                  onLostPointerCapture={() => { keyboardDrag.current = null }}
-                  onKeyDown={(e) => {
-                    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return
-                    e.preventDefault()
-                    resizeKeyboard(e.key === 'Home' ? MIN_KEYBOARD_HEIGHT : e.key === 'End'
-                      ? maxKeyboardHeight : keyboardHeight + (e.key === 'ArrowUp' ? 10 : -10))
-                  }}
-                >
-                  <span aria-hidden="true" />
-                </div>
-              )}
+            <section className="panel sy-keyboard-panel" aria-label="Play your instrument">
               <div className="sy-keyboard-toolbar">
                 <div className="sy-octave" hidden={keyboardCollapsed}>
                   <button
@@ -1324,6 +1265,52 @@ export default function SynthExplorer() {
                   eight notes, including release tails.
                 </p>
               </div>
+              {!keyboardCollapsed && (
+                <div
+                  className="sy-keyboard-resize"
+                  role="separator"
+                  tabIndex={0}
+                  aria-label="Resize keyboard"
+                  aria-orientation="horizontal"
+                  aria-controls="sy-keyboard-content"
+                  aria-valuemin={MIN_KEYBOARD_HEIGHT}
+                  aria-valuemax={maxKeyboardHeight}
+                  aria-valuenow={keyboardHeight}
+                  aria-valuetext={`${keyboardHeight} pixels tall`}
+                  title="Drag down to expand the keyboard or up to shrink it. Use arrow keys when focused."
+                  onPointerDown={(e) => {
+                    if (e.button !== 0 || keyboardDrag.current) return
+                    e.preventDefault()
+                    e.currentTarget.focus()
+                    e.currentTarget.setPointerCapture(e.pointerId)
+                    keyboardDrag.current = {
+                      pointerId: e.pointerId,
+                      y: e.clientY,
+                      height: keyboardHeight,
+                      scale: e.currentTarget.getBoundingClientRect().height / e.currentTarget.offsetHeight,
+                    }
+                  }}
+                  onPointerMove={(e) => {
+                    const drag = keyboardDrag.current
+                    if (drag?.pointerId === e.pointerId) resizeKeyboard(drag.height + (e.clientY - drag.y) / drag.scale)
+                  }}
+                  onPointerUp={(e) => {
+                    if (keyboardDrag.current?.pointerId !== e.pointerId) return
+                    keyboardDrag.current = null
+                    e.currentTarget.releasePointerCapture(e.pointerId)
+                  }}
+                  onPointerCancel={() => { keyboardDrag.current = null }}
+                  onLostPointerCapture={() => { keyboardDrag.current = null }}
+                  onKeyDown={(e) => {
+                    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return
+                    e.preventDefault()
+                    resizeKeyboard(e.key === 'Home' ? MIN_KEYBOARD_HEIGHT : e.key === 'End'
+                      ? maxKeyboardHeight : keyboardHeight + (e.key === 'ArrowDown' ? 10 : -10))
+                  }}
+                >
+                  <span aria-hidden="true" />
+                </div>
+              )}
             </section>
           </div>
         </RoutingContext.Provider>
