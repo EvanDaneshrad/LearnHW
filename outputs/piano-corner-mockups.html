@@ -1,0 +1,98 @@
+<div id="piano-corner-review">
+  <section class="pcr-option pcr-keys-subtle" aria-labelledby="pcr-title-1">
+    <div class="pcr-label"><h3 id="pcr-title-1">1 · Keys only — subtle</h3><span class="text-small">4px key tips · square frame</span></div>
+    <div class="pcr-preview"></div>
+  </section>
+  <section class="pcr-option pcr-keys-soft" aria-labelledby="pcr-title-2">
+    <div class="pcr-label"><h3 id="pcr-title-2">2 · Keys only — soft</h3><span class="text-small">8px key tips · square frame</span></div>
+    <div class="pcr-preview"></div>
+  </section>
+  <section class="pcr-option pcr-frame" aria-labelledby="pcr-title-3">
+    <div class="pcr-label"><h3 id="pcr-title-3">3 · Frame only</h3><span class="text-small">16px frame · square keys</span></div>
+    <div class="pcr-preview"></div>
+  </section>
+  <section class="pcr-option pcr-both" aria-labelledby="pcr-title-4">
+    <div class="pcr-label"><h3 id="pcr-title-4">4 · Both — classic</h3><span class="text-small">12px frame · 5px key tips</span></div>
+    <div class="pcr-preview"></div>
+  </section>
+  <section class="pcr-option pcr-sculpted" aria-labelledby="pcr-title-5">
+    <div class="pcr-label"><h3 id="pcr-title-5">5 · Both — sculpted</h3><span class="text-small">18px frame · 8px key tips · beveled keys</span></div>
+    <div class="pcr-preview"></div>
+  </section>
+</div>
+<style>
+  #piano-corner-review {
+    --pcr-paper: light-dark(#ffffff, #202124);
+    --pcr-ink: light-dark(#202020, #f1f1f1);
+    --pcr-line: light-dark(#60656b, #969ca4);
+    --pcr-red: light-dark(#c8102e, #ff8295);
+    --pcr-white: light-dark(#fff, #eeeef0);
+    --pcr-white-ink: light-dark(#222, #202024);
+    --pcr-black: light-dark(#202020, #161619);
+    --pcr-black-ink: light-dark(#fff, #f1f1f3);
+    --pcr-shadow: light-dark(rgb(0 0 0 / 18%), rgb(0 0 0 / 38%));
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    color: var(--foreground);
+  }
+  #piano-corner-review * { box-sizing: border-box; }
+  #piano-corner-review .pcr-label { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; margin-bottom: 10px; }
+  #piano-corner-review .pcr-preview { color: var(--pcr-ink); background: var(--pcr-paper); border: 1px solid var(--pcr-line); border-top: 2px solid var(--pcr-red); padding: 10px; }
+  #piano-corner-review .pcr-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  #piano-corner-review .pcr-toolbar-group { display: flex; gap: 10px; align-items: center; }
+  #piano-corner-review .pcr-toolbar-label { border: 1px solid var(--pcr-line); padding: 3px 7px; border-radius: 3px; }
+  #piano-corner-review .pcr-keybed { position: relative; height: 112px; isolation: isolate; }
+  #piano-corner-review .pcr-key { position: absolute; top: 0; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 2px; padding-bottom: 7px; border: 1px solid var(--pcr-line); }
+  #piano-corner-review .pcr-white { height: 100%; z-index: 1; background: var(--pcr-white); color: var(--pcr-white-ink); }
+  #piano-corner-review .pcr-black { height: 62%; z-index: 2; background: var(--pcr-black); color: var(--pcr-black-ink); }
+  #piano-corner-review .pcr-shortcut { font-weight: 500; }
+  #piano-corner-review .pcr-grip { width: 48px; height: 5px; margin: 9px auto 0; border-radius: 3px; background: var(--pcr-line); }
+  #piano-corner-review .pcr-keys-subtle .pcr-key { border-radius: 0 0 4px 4px; }
+  #piano-corner-review .pcr-keys-soft .pcr-key { border-radius: 0 0 8px 8px; }
+  #piano-corner-review .pcr-frame .pcr-preview { border-radius: 16px; }
+  #piano-corner-review .pcr-both .pcr-preview { border-radius: 12px; }
+  #piano-corner-review .pcr-both .pcr-key { border-radius: 0 0 5px 5px; }
+  #piano-corner-review .pcr-sculpted .pcr-preview { border-radius: 18px; }
+  #piano-corner-review .pcr-sculpted .pcr-key { border-radius: 0 0 8px 8px; }
+  #piano-corner-review .pcr-sculpted .pcr-white { background: linear-gradient(var(--pcr-white) 85%, light-dark(#e5e5e8, #d2d2d7)); box-shadow: inset 0 -3px 0 var(--pcr-shadow); }
+  #piano-corner-review .pcr-sculpted .pcr-black { background: linear-gradient(light-dark(#38383b, #303036), var(--pcr-black)); box-shadow: inset 0 -4px 0 var(--pcr-shadow), 1px 2px 3px var(--pcr-shadow); }
+  @media (max-width: 500px) {
+    #piano-corner-review .pcr-toolbar-label { padding: 2px 4px; }
+    #piano-corner-review .pcr-toolbar-group { gap: 6px; }
+    #piano-corner-review .pcr-key .pcr-shortcut { display: none; }
+    #piano-corner-review .pcr-black .pcr-note { display: none; }
+  }
+</style>
+<script>
+  (() => {
+    const root = document.getElementById('piano-corner-review')
+    const whites = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23]
+    const names = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
+    const shortcuts = ['A', 'W', 'S', 'E', 'D', 'F', 'T', 'G', 'Y', 'H', 'U', 'J', 'K', 'I', 'L', 'O', ';', "'", 'P']
+    root.querySelectorAll('.pcr-preview').forEach((preview) => {
+      preview.innerHTML = '<div class="pcr-toolbar text-small" aria-hidden="true"><div class="pcr-toolbar-group"><span class="pcr-toolbar-label">Octave −</span><span>C3–B4</span><span class="pcr-toolbar-label">Octave +</span></div><div class="pcr-toolbar-group"><span>?</span><span class="pcr-toolbar-label">Collapse keyboard</span></div></div><div class="pcr-keybed text-small" role="img" aria-label="Two-octave piano keyboard showing this corner treatment"></div><div class="pcr-grip" aria-hidden="true"></div>'
+      const keybed = preview.querySelector('.pcr-keybed')
+      for (let n = 0; n < 24; n++) {
+        const black = !whites.includes(n)
+        const whitesBefore = whites.filter((note) => note < n).length
+        const key = document.createElement('div')
+        key.className = 'pcr-key ' + (black ? 'pcr-black' : 'pcr-white')
+        key.style.left = ((black ? whitesBefore - 0.31 : whites.indexOf(n)) / 14 * 100) + '%'
+        key.style.width = ((black ? 0.62 : 1) / 14 * 100) + '%'
+        key.setAttribute('aria-hidden', 'true')
+        if (shortcuts[n]) {
+          const shortcut = document.createElement('span')
+          shortcut.className = 'pcr-shortcut'
+          shortcut.textContent = shortcuts[n]
+          key.append(shortcut)
+        }
+        const note = document.createElement('span')
+        note.className = 'pcr-note'
+        note.textContent = names[n % 12] + (3 + Math.floor(n / 12))
+        key.append(note)
+        keybed.append(key)
+      }
+    })
+  })()
+</script>
