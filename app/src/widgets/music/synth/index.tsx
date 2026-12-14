@@ -171,6 +171,7 @@ export default function SynthExplorer() {
   const songRequest = useRef(0)
   const helpPanel = useRef<HTMLElement>(null)
   const helpTrigger = useRef<HTMLElement | null>(null)
+  const presetIndex = PRESETS.findIndex((preset) => preset.name === patch.name)
   patchRef.current = patch
   function update(next: Patch | ((p: Patch) => Patch)) {
     setPatch(next)
@@ -828,7 +829,7 @@ export default function SynthExplorer() {
                     Starting sounds
                     <select
                       aria-label="Starting sounds"
-                      value=""
+                      value={presetIndex === -1 ? '' : presetIndex}
                       onChange={(e) => {
                         if (e.target.value !== '') {
                           const preset = PRESETS[Number(e.target.value)]
