@@ -1044,7 +1044,7 @@ export default function SynthExplorer() {
                                   if (isTable(wave)) osc(i, { wave })
                                 }}
                               >
-                                <option value="" disabled>Wavetables</option>
+                                <option value="" disabled>Waveforms</option>
                                 {tableIds.map((id) => <option key={id} value={id}>{TABLES[id]}</option>)}
                               </select>
                             </label>
