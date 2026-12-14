@@ -1078,11 +1078,9 @@ export default function SynthExplorer() {
                     </div>
                   )}
                 </Module>
-                {!advanced && filterModule}
-                {advanced && secondaryEnvelopeModule}
+                {filterModule}
               </div>
               <div className="sy-right">
-                {advanced && filterModule}
                 <Module
                   title="Volume envelope"
                   subtitle="How a note starts, holds, and fades"
@@ -1098,6 +1096,7 @@ export default function SynthExplorer() {
                   />
                   <Help topic="adsr" onHelp={explain} />
                 </Module>
+                {advanced && secondaryEnvelopeModule}
 
                 {!advanced && lfoModule}
               </div>
@@ -1108,7 +1107,7 @@ export default function SynthExplorer() {
                     title="Modulation connections"
                     topic="routing"
                     onHelp={explain}
-                    color="var(--hw-secondary-green)"
+                    color="var(--hw-brand-black)"
                   >
                     <p className="sy-caption">Active connections and their amounts.</p>
                     {patch.routes.length === 0 && <p>No active connections.</p>}
