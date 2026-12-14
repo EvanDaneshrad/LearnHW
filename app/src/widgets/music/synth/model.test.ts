@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { tableIds, tableSample } from './wavetables'
 import {
   DEFAULT_PATCH,
   PRESETS,
@@ -50,6 +51,16 @@ describe('ADSR and early note release', () => {
   })
 })
 describe('portable presets', () => {
+  it.each(tableIds)('keeps %s playable and portable without adding it to the LFO', (wave) => {
+    const patch = clone(DEFAULT_PATCH)
+    patch.oscillators[0].wave = wave
+    expect(parsePatch(JSON.parse(JSON.stringify(patch)))).toEqual(patch)
+    expect(() => parsePatch({ ...patch, lfo: { ...patch.lfo, wave } })).toThrow()
+    const samples = Array.from({ length: 512 }, (_, i) => tableSample(wave, i / 512))
+    expect(Math.max(...samples.map(Math.abs))).toBeLessThan(1)
+    expect(samples.reduce((sum, n) => sum + n, 0) / samples.length).toBeCloseTo(0, 5)
+    expect(Math.sqrt(samples.reduce((sum, n) => sum + n * n, 0) / samples.length)).toBeGreaterThan(0.3)
+  })
   it('round-trips negative detune and enforces both detune bounds', () => {
     const p = clone(DEFAULT_PATCH)
     p.oscillators.forEach((o, i) => { o.detune = [-50, -12, 50][i] })

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SynthEngine, scheduleEnvelope, scheduleRelease } from './engine'
-import { DEFAULT_PATCH, SUB_WAVES, clone, frequency, setConnection } from './model'
+import { DEFAULT_PATCH, SUB_WAVES, WARM_KEYS, clone, frequency, setConnection } from './model'
 
 class Param {
   value = 0
@@ -113,6 +113,41 @@ describe('scheduled audio envelope', () => {
   })
 })
 describe('voice lifecycle and live routing', () => {
+  it('shares tables across notes and switches back to a classic wave without losing held keys', () => {
+    vi.useFakeTimers()
+    const { context, engine } = setup()
+    const createWave = vi.spyOn(context, 'createPeriodicWave')
+    engine.update(clone(WARM_KEYS))
+    engine.noteOn('a', 60)
+    engine.noteOn('b', 64)
+    const tables = context.nodes.filter((n) => n.type === 'custom')
+    expect(tables).toHaveLength(2)
+    expect(createWave).toHaveBeenCalledOnce()
+    engine.update(setConnection(WARM_KEYS, 'lfo', 'f0.cutoff', 0.2))
+    expect(tables.every((n) => n.type === 'custom' && !n.stopped)).toBe(true)
+    engine.update(clone(DEFAULT_PATCH))
+    vi.advanceTimersByTime(100)
+    expect(tables.every((n) => n.stopped)).toBe(true)
+    expect(engine.activeNotes).toEqual([60, 64])
+    expect(context.nodes.some((n) => !n.stopped && n.type === 'sine' && n.frequency.value === frequency(60))).toBe(true)
+    engine.dispose()
+    vi.runAllTimers()
+  })
+  it('keeps the selected patch playable when the browser rejects a table', () => {
+    vi.useFakeTimers()
+    const { context, engine } = setup()
+    context.createPeriodicWave = () => { throw new Error('Unavailable') }
+    const patch = clone(WARM_KEYS)
+    engine.update(patch)
+    engine.noteOn('a', 60)
+    expect(engine.usingFallback).toBe(true)
+    expect(context.nodes.some((n) => n.started && n.type === 'triangle')).toBe(true)
+    expect(patch).toEqual(WARM_KEYS)
+    engine.update(clone(DEFAULT_PATCH))
+    expect(engine.usingFallback).toBe(false)
+    engine.dispose()
+    vi.runAllTimers()
+  })
   it.each(['f1', 'f2', 'direct'] as const)('routes a single sub through %s, updates its controls, and disposes it', (route) => {
     vi.useFakeTimers()
     const { engine, context } = setup()

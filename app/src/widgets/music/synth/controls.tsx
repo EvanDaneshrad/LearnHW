@@ -1,25 +1,21 @@
 import {
-  createContext,
+  useCallback,
+  useMemo,
   useContext,
   useEffect,
   useId,
   useRef,
   useState,
-  type CSSProperties,
   type PointerEvent,
 } from 'react'
-import { WAVES, clamp, type Envelope, type Source, type Target, type Wave } from './model'
+import { WAVES, clamp, type Envelope, type Target, type Wave, type Oscillator } from './model'
+import { isTable, tableSample, TABLES } from './wavetables'
+import { RoutingContext } from './routing-context'
+import { subSample } from './sub-wave'
 import { ENVELOPE_HOLD, envelopeMarker } from './envelope-animation'
 import type { SynthEngine } from './engine'
 import { ConnectionMenu } from './ConnectionMenu'
 
-export const RoutingContext = createContext<{
-  advanced: boolean
-  armed: Source | null
-  connect: (source: Source, target: Target) => void
-  sources: (target: Target) => Source[]
-  disconnect: (source: Source, target: Target) => void
-}>({ advanced: false, armed: null, connect: () => {}, sources: () => [], disconnect: () => {} })
 export function Help({ topic, onHelp }: { topic: string; onHelp: (topic: string) => void }) {
   const label = topic === 'adsr' ? 'ADSR' : topic === 'lfo' ? 'LFOs' : topic
   return (
@@ -225,19 +221,10 @@ export function Knob({
     </div>
   )
 }
-export function wavePath(wave: Wave, width = 240, height = 70, cycles = 2) {
+function wavePath(wave: Oscillator['wave'], width = 240, height = 70, cycles = 2) {
   const points = Array.from({ length: 241 }, (_, i) => {
     const phase = ((i / 240) * cycles) % 1
-    const value =
-      wave === 'sine'
-        ? Math.sin(phase * Math.PI * 2)
-        : wave === 'triangle'
-          ? 1 - 4 * Math.abs(phase - 0.5)
-          : wave === 'sawtooth'
-            ? 2 * phase - 1
-            : phase < 0.5
-              ? 1
-              : -1
+    const value = isTable(wave) ? tableSample(wave, phase) : subSample(wave, phase)
     return `${i ? 'L' : 'M'}${(i / 240) * width},${height / 2 - value * (height / 2 - 5)}`
   })
   return points.join(' ')
@@ -247,7 +234,7 @@ export function WavePicker({
   onChange,
   label,
 }: {
-  value: Wave
+  value: Oscillator['wave']
   onChange: (w: Wave) => void
   label: string
 }) {
@@ -264,11 +251,13 @@ export function WavePicker({
     </div>
   )
 }
-export function WaveSketch({ wave }: { wave: Wave }) {
+export function WaveSketch({ wave }: { wave: Oscillator['wave'] }) {
+  const path = useMemo(() => wavePath(wave), [wave])
+  const name = isTable(wave) ? TABLES[wave] : wave
   return (
-    <svg className="sy-wave-sketch" viewBox="0 0 240 70" role="img" aria-label={`Idealized ${wave} waveform`}>
+    <svg className="sy-wave-sketch" viewBox="0 0 240 70" role="img" aria-label={`${name} waveform`}>
       <path className="sy-grid-line" d="M0 35H240M60 0V70M120 0V70M180 0V70" />
-      <path d={wavePath(wave)} />
+      <path d={path} />
       <text x="4" y="66">
         Shape sketch
       </text>
@@ -293,7 +282,7 @@ export function EnvelopeEditor({
     marker = useRef<SVGCircleElement>(null)
   const drag = useRef<{ key: keyof Envelope; total: number; start: Envelope } | null>(null)
   const total = value.attack + value.decay + ENVELOPE_HOLD + value.release
-  const x = (seconds: number) => 24 + (seconds / total) * 552
+  const x = useCallback((seconds: number) => 24 + (seconds / total) * 552, [total])
   const attackX = x(value.attack),
     decayX = x(value.attack + value.decay),
     releaseX = x(value.attack + value.decay + ENVELOPE_HOLD)
@@ -318,7 +307,7 @@ export function EnvelopeEditor({
     }
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
-  }, [engine, secondary, value, total])
+  }, [engine, secondary, value, x])
   function move(e: PointerEvent<SVGSVGElement>) {
     if (!drag.current || !svg.current) return
     const r = svg.current.getBoundingClientRect(),
@@ -439,4 +428,3 @@ export function OutputWave({ engine }: { engine?: SynthEngine }) {
     </svg>
   )
 }
-export const accentStyle = (color: string) => ({ '--sy-accent': color }) as CSSProperties

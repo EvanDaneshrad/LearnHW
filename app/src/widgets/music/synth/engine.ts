@@ -8,6 +8,7 @@ import {
   type Target,
 } from './model'
 import { subHarmonics } from './sub-wave'
+import { createTable, isTable, type Wavetable } from './wavetables'
 
 type Scheduled = OscillatorNode | ConstantSourceNode
 interface Bank {
@@ -64,6 +65,10 @@ export class SynthEngine {
   private patch: Patch
   private disposed = false
   private subWaves = new Map<string, PeriodicWave>()
+  private tables = new Map<Wavetable, PeriodicWave | null>()
+  get usingFallback() {
+    return this.patch.oscillators.some((o) => o.enabled && isTable(o.wave) && this.tables.get(o.wave) === null)
+  }
   lastVoice?: VoiceState
   constructor(patch: Patch, context = new AudioContext()) {
     this.context = context
@@ -98,7 +103,7 @@ export class SynthEngine {
   private topology(p: Patch) {
     return JSON.stringify([
       p.routing,
-      p.oscillators.map((o) => [o.enabled, o.voices, o.route]),
+      p.oscillators.map((o) => [o.enabled, o.voices, o.route, o.enabled && o.wave]),
       p.filters.map((f) => f.enabled),
       [p.sub.enabled, p.sub.route, p.sub.directOut],
     ])
@@ -114,7 +119,7 @@ export class SynthEngine {
       if (rebuild) {
         const old = voice.bank
         smooth(old.input.gain, 0, now)
-        voice.bank = this.buildBank(voice, now)
+        voice.bank = this.buildBank(voice, now, true)
         setTimeout(() => this.disposeBank(old), 80)
       }
       this.updateBank(voice, now)
@@ -174,14 +179,23 @@ export class SynthEngine {
       Math.max(voice.env.release, voice.env2.release) * 1000 + 30,
     )
   }
-  private buildBank(voice: Pick<Voice, 'midi' | 'amp'>, now: number): Bank {
+  private buildBank(voice: Pick<Voice, 'midi' | 'amp'>, now: number, crossfade = false): Bank {
     const ctx = this.context,
       p = this.patch
     const input = ctx.createGain()
-    input.gain.setValueAtTime(0, now)
-    input.gain.linearRampToValueAtTime(1, now + 0.012)
+    // The volume envelope shapes new notes. Only crossfade a live source swap.
+    if (crossfade) {
+      input.gain.setValueAtTime(0, now)
+      smooth(input.gain, 1, now)
+    }
     input.connect(voice.amp)
-    const filters = p.filters.map(() => ctx.createBiquadFilter())
+    const filters = p.filters.map((settings) => {
+      const filter = ctx.createBiquadFilter()
+      filter.type = settings.type
+      filter.frequency.value = Math.min(settings.cutoff, ctx.sampleRate * 0.45)
+      filter.Q.value = settings.resonance
+      return filter
+    })
     const bank: Bank = {
       nodes: [input, ...filters],
       sources: [],
@@ -211,7 +225,19 @@ export class SynthEngine {
       for (const offset of unisonOffsets(o.voices, o.detune)) {
         const osc = ctx.createOscillator(),
           normalization = ctx.createGain()
-        osc.type = o.wave
+        if (isTable(o.wave)) {
+          try {
+            if (!this.tables.has(o.wave)) this.tables.set(o.wave, createTable(ctx, o.wave))
+            const table = this.tables.get(o.wave)
+            if (table) osc.setPeriodicWave(table)
+            else osc.type = 'triangle'
+          } catch {
+            this.tables.set(o.wave, null)
+            osc.type = 'triangle'
+          }
+        } else {
+          osc.type = o.wave
+        }
         osc.frequency.value = frequency(voice.midi + o.pitch)
         osc.detune.value = o.fine + offset
         normalization.gain.value = 1 / o.voices
@@ -266,7 +292,6 @@ export class SynthEngine {
       const o = p.oscillators[i],
         offsets = unisonOffsets(o.voices, o.detune)
       oscs.forEach((osc, n) => {
-        osc.type = o.wave
         smooth(osc.frequency, frequency(voice.midi + o.pitch), now)
         smooth(osc.detune, o.fine + offsets[n], now)
       })

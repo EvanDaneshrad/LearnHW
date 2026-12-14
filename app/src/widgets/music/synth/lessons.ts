@@ -45,11 +45,11 @@ export const LESSONS: Record<string, Lesson> = {
     listen:
       'Keep the note the same. Notice how brightness changes even though the musical pitch stays the same.',
     experiment:
-      'Load Pure Tone, hold a note, and compare all four shape buttons. Try sawtooth with the filter cutoff turned down.',
+      'Load Pure Tone and hold a note. Compare the four shape buttons, then choose Flute and Cello from the Strudel menu. Listen for the extra buzz in the cello.',
     paragraphs: [
       'The waveform sketch shows one repeating pattern. Sine has a smooth curve and only one frequency component. More angular waves contain additional frequencies called harmonics, which give a sound its character.',
       'Triangle contains odd harmonics that become quiet quickly, making it softer than square. Square also has odd harmonics, but they remain stronger. Sawtooth contains both odd and even harmonics and gives filters a lot of brightness to shape.',
-      'The small shape drawing is an idealized sketch. The output waveform shows the actual mixed, filtered signal. This instrument teaches fixed waveforms; a morphing wavetable synth can also move through a collection of different shapes.',
+      'A wavetable stores a shape that repeats once per cycle. The Strudel menu uses shapes from Adventure Kid Waveforms, the collection used by Strudel. Pick one per oscillator or press a basic shape button to switch back. The sketch shows the source before filtering. The output shows all the layers together.',
     ],
     mistake:
       'A wave shape is not a complete instrument. The filter, envelope, tuning, and movement all contribute to the final sound.',
@@ -198,7 +198,7 @@ export const LESSONS: Record<string, Lesson> = {
     experiment:
       'Load Pluck, increase its release, give it a new name, and save it. Switch to another preset, then load your sound from My saved sounds.',
     paragraphs: [
-      'Factory presets are starting points rather than recordings. You can play any notes with them and change every setting. Pure Tone makes waveform comparisons easy; Soft Pad and Wobble demonstrate more movement.',
+      'Try a C–E–G chord on Warm Keys or play a short repeating melody on Glass Pluck. For a low groove, play single notes on Velvet Bass. Hold a chord on String Cloud to hear the filter slowly open and close. Pure Tone isolates a single classic wave for comparison.',
       'Saved sounds stay in this browser and include your settings and advanced routing. Load them from My saved sounds to play or edit them again.',
       'The current working patch is remembered separately from named saves. Guides use a temporary patch and let you either keep that result or restore the sound you were working on.',
     ],

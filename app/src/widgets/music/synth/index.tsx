@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { RoutingContext } from './routing-context'
 import { SynthEngine } from './engine'
+import { isTable, tableIds, TABLES } from './wavetables'
 import { SongPlayer, type Song } from './song-player'
 import { SONGS } from './songs'
 import { FilterResponse } from './FilterResponse'
@@ -13,12 +15,11 @@ import {
   EnvelopeEditor,
   OutputWave,
   Help,
-  RoutingContext,
-  accentStyle,
 } from './controls'
 import { ADVANCED_GUIDE, GUIDE, LESSONS } from './lessons'
 import {
   DEFAULT_PATCH,
+  WARM_KEYS,
   LIBRARY_KEY,
   MAX_UNISON_VOICES,
   PRESETS,
@@ -42,7 +43,7 @@ type Tutorial = { advanced: boolean; step: number; backup: Patch; previousMode: 
 function readSession(): { patch: Patch; advanced: boolean; tutorial?: Tutorial } {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return { patch: clone(DEFAULT_PATCH), advanced: false }
+    if (!raw) return { patch: clone(WARM_KEYS), advanced: false }
     const value = JSON.parse(raw)
     const tutorial =
       value.tutorial &&
@@ -58,7 +59,7 @@ function readSession(): { patch: Patch; advanced: boolean; tutorial?: Tutorial }
         : undefined
     return { patch: parsePatch(value.patch), advanced: Boolean(value.advanced), tutorial }
   } catch {
-    return { patch: clone(DEFAULT_PATCH), advanced: false }
+    return { patch: clone(WARM_KEYS), advanced: false }
   }
 }
 function readLibrary(): Patch[] {
@@ -121,7 +122,7 @@ function Module({
   color?: string
 }) {
   return (
-    <section className="panel sy-module" style={accentStyle(color)}>
+    <section className="panel sy-module" style={{ '--sy-accent': color } as CSSProperties}>
       <header className="sy-module-header">
         <div>
           <h2>{title}</h2>
@@ -156,6 +157,7 @@ export default function SynthExplorer() {
   const [help, setHelp] = useState<string | null>(null),
     [message, setMessage] = useState('Play a piano key to start. No audio plays automatically.')
   const [storageFailed, setStorageFailed] = useState(false)
+  const [usingFallback, setUsingFallback] = useState(false)
   const [engine, setEngine] = useState<SynthEngine>(),
     engineRef = useRef<SynthEngine | undefined>(undefined)
   const [armed, setArmed] = useState<Source | null>(null)
@@ -223,6 +225,7 @@ export default function SynthExplorer() {
       await current.resume()
       if (held.current.get(id) === midi) {
         current.noteOn(id, midi)
+        setUsingFallback(current.usingFallback)
         if (!id.startsWith('song:')) setMessage('Audio ready. Shape your sound while you play.')
       }
     } catch {
@@ -266,6 +269,7 @@ export default function SynthExplorer() {
   }
   useEffect(() => {
     engineRef.current?.update(patch)
+    setUsingFallback(engineRef.current?.usingFallback ?? false)
   }, [patch])
   useEffect(() => {
     try {
@@ -711,6 +715,9 @@ export default function SynthExplorer() {
         <p className="sy-status" role="status">
           {message}
         </p>
+        {usingFallback && (
+          <p role="status">A wavetable is unavailable. Its oscillator is playing a triangle wave instead.</p>
+        )}
         {storageFailed && (
           <p className="alert">
             Browser storage is unavailable. You can keep playing, but your sounds will only stay for this session.
@@ -826,10 +833,12 @@ export default function SynthExplorer() {
                       <option value="" disabled>
                         Choose a preset
                       </option>
-                      {PRESETS.map((p, i) => (
-                        <option key={p.name} value={i}>
-                          {p.name}
-                        </option>
+                      {[true, false].map((tables) => (
+                        <optgroup key={String(tables)} label={tables ? 'Strudel wavetables' : 'Classic waves'}>
+                          {PRESETS.map((p, i) => p.oscillators.some((o) => isTable(o.wave)) === tables && (
+                            <option key={p.name} value={i}>{p.name}</option>
+                          ))}
+                        </optgroup>
                       ))}
                     </select>
                   </label>
@@ -1011,11 +1020,27 @@ export default function SynthExplorer() {
                       <div className={o.enabled ? '' : 'sy-module-muted'}>
                         <div className="sy-osc-shape">
                           <WaveSketch wave={o.wave} />
-                          <WavePicker
-                            value={o.wave}
-                            onChange={(wave) => osc(i, { wave })}
-                            label={`Oscillator ${i + 1} waveform`}
-                          />
+                          <div className="sy-sources">
+                            <WavePicker
+                              value={o.wave}
+                              onChange={(wave) => osc(i, { wave })}
+                              label={`Oscillator ${i + 1} waveform`}
+                            />
+                            <label>
+                              Strudel
+                              <select
+                                aria-label={`Oscillator ${i + 1} Strudel wavetable`}
+                                value={isTable(o.wave) ? o.wave : ''}
+                                onChange={(e) => {
+                                  const wave = e.target.value
+                                  if (isTable(wave)) osc(i, { wave })
+                                }}
+                              >
+                                <option value="" disabled>Wavetables</option>
+                                {tableIds.map((id) => <option key={id} value={id}>{TABLES[id]}</option>)}
+                              </select>
+                            </label>
+                          </div>
                         </div>
                         <div className="sy-controls">
                           <Knob

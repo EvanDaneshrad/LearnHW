@@ -1,3 +1,5 @@
+import { tableIds, type Wavetable } from './wavetables'
+
 export const WAVES = ['sine', 'triangle', 'sawtooth', 'square'] as const
 export type Wave = (typeof WAVES)[number]
 export const MAX_UNISON_VOICES = 16
@@ -21,7 +23,7 @@ export interface Envelope {
 }
 export interface Oscillator {
   enabled: boolean
-  wave: Wave
+  wave: Wave | Wavetable
   level: number
   pitch: number
   fine: number
@@ -191,7 +193,7 @@ export function parsePatch(value: unknown): Patch {
       throw new Error('Voice counts and semitones must be whole numbers.')
     return {
       enabled: boolean(o.enabled),
-      wave: choice(o.wave, WAVES),
+      wave: choice(o.wave, [...WAVES, ...tableIds]),
       level: number(o.level, 0, 1),
       pitch,
       fine: number(o.fine, -100, 100),
@@ -250,7 +252,15 @@ export function parsePatch(value: unknown): Patch {
     volume: number(p.volume, 0, 1),
   }
 }
+export const WARM_KEYS = clone(DEFAULT_PATCH)
+WARM_KEYS.name = 'Warm Keys'
+WARM_KEYS.oscillators[0] = { ...WARM_KEYS.oscillators[0], wave: 'epiano_0003', level: 0.92 }
+WARM_KEYS.filters[0].cutoff = 3400
+WARM_KEYS.env = { attack: 0.009, decay: 0.85, sustain: 0.42, release: 0.48 }
+
 export const PRESET_OCTAVES: Record<string, number> = {
+  'Velvet Bass': 2,
+  'String Cloud': 3,
   'Pure Tone': 4,
   Pluck: 5,
   'Soft Pad': 4,
@@ -280,7 +290,28 @@ export const PRESETS = (() => {
   wobble.filters[0].resonance = 3
   wobble.lfo.rate = 2
   wobble.routes = [{ source: 'lfo', target: 'f0.cutoff', amount: 0.35 }]
-  return [pure, pluck, pad, bass, wobble]
+  const velvet = clone(DEFAULT_PATCH)
+  velvet.name = 'Velvet Bass'
+  velvet.oscillators[0] = { ...velvet.oscillators[0], wave: 'ebass_0002', level: 0.95 }
+  velvet.filters[0] = { ...velvet.filters[0], cutoff: 480, resonance: 2.2 }
+  velvet.env = { attack: 0.006, decay: 0.28, sustain: 0.72, release: 0.1 }
+
+  const glass = clone(DEFAULT_PATCH)
+  glass.name = 'Glass Pluck'
+  glass.oscillators[0] = { ...glass.oscillators[0], wave: 'pluckalgo_0004', level: 0.8 }
+  glass.oscillators[1] = { ...glass.oscillators[1], enabled: true, wave: 'fmsynth_0001', level: 0.23 }
+  glass.filters[0] = { ...glass.filters[0], cutoff: 5200, resonance: 1.6 }
+  glass.env = { attack: 0.005, decay: 0.46, sustain: 0.08, release: 0.25 }
+
+  const cloud = clone(DEFAULT_PATCH)
+  cloud.name = 'String Cloud'
+  cloud.oscillators[0] = { ...cloud.oscillators[0], wave: 'cello_0003', level: 0.86, voices: 3, detune: 5 }
+  cloud.oscillators[1] = { ...cloud.oscillators[1], enabled: true, wave: 'flute_0001', level: 0.42 }
+  cloud.filters[0].cutoff = 1900
+  cloud.lfo.rate = 0.32
+  cloud.routes = [{ source: 'lfo', target: 'f0.cutoff', amount: 0.12 }]
+  cloud.env = { attack: 0.35, decay: 0.8, sustain: 0.78, release: 1.35 }
+  return [pure, pluck, pad, bass, wobble, WARM_KEYS, velvet, glass, cloud]
 })()
 export const STORAGE_KEY = 'learnhw.synth.session.v1'
 export const LIBRARY_KEY = 'learnhw.synth.library.v1'
