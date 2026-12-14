@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { RoutingContext } from './routing-context'
 import { SynthEngine } from './engine'
@@ -315,23 +316,29 @@ export default function SynthExplorer() {
         e.repeat ||
         (e.target instanceof HTMLElement &&
           e.target.closest(
-            'input:not([type="range"]):not([type="checkbox"]),textarea,select,[contenteditable="true"]',
+            'input:not([type="range"]):not([type="checkbox"]):not([type="number"]),textarea,[contenteditable="true"]',
           ))
       )
         return
       const semitone = SHORTCUTS[e.code]
       if (semitone !== undefined) {
         e.preventDefault()
+        e.stopPropagation()
+        const control = document.activeElement
+        if (control instanceof HTMLElement && control !== document.body) {
+          // Leave the control and commit any draft before starting the note.
+          flushSync(() => control.blur())
+        }
         void play(`key:${e.code}`, (octave + 1) * 12 + semitone)
       }
     }
     const up = (e: KeyboardEvent) => {
       if (SHORTCUTS[e.code] !== undefined) release(`key:${e.code}`)
     }
-    window.addEventListener('keydown', down)
+    window.addEventListener('keydown', down, true)
     window.addEventListener('keyup', up)
     return () => {
-      window.removeEventListener('keydown', down)
+      window.removeEventListener('keydown', down, true)
       window.removeEventListener('keyup', up)
     }
   }, [octave])
