@@ -41,7 +41,7 @@ export const LESSONS: Record<string, Lesson> = {
   waveforms: {
     title: 'Waveforms: choose a starting character',
     short:
-      'The shape of a repeating wave changes its tone. Sine is pure, triangle is soft, sawtooth is bright and buzzy, and square is hollow and bold.',
+      'The shape of a repeating wave changes its tone. Sine is pure, triangle is soft, sawtooth is bright and buzzy, and square is hollow and bold. The Strudel menu adds eight instrument-inspired shapes: Electric piano, Electric bass, Plucked string, Organ, Flute, Cello, Voice, and FM bell. Each repeats a single cycle from Adventure Kid Waveforms, a collection also used by Strudel. Your filter and envelope turn that starting tone into a complete sound.',
     listen:
       'Keep the note the same. Notice how brightness changes even though the musical pitch stays the same.',
     experiment:
@@ -49,7 +49,11 @@ export const LESSONS: Record<string, Lesson> = {
     paragraphs: [
       'The waveform sketch shows one repeating pattern. Sine has a smooth curve and only one frequency component. More angular waves contain additional frequencies called harmonics, which give a sound its character.',
       'Triangle contains odd harmonics that become quiet quickly, making it softer than square. Square also has odd harmonics, but they remain stronger. Sawtooth contains both odd and even harmonics and gives filters a lot of brightness to shape.',
-      'A wavetable stores a shape that repeats once per cycle. The Strudel menu uses shapes from Adventure Kid Waveforms, the collection used by Strudel. Pick one per oscillator or press a basic shape button to switch back. The sketch shows the source before filtering. The output shows all the layers together.',
+      'The Strudel menu offers eight imported wavetables from Adventure Kid Waveforms, a collection also used by Strudel. A wavetable stores one repeating cycle with its own mix of harmonics. Playing a higher note repeats that shape faster. These are starting tones inspired by instruments, rather than recordings of complete notes with their natural attack and decay.',
+      'Electric piano and Electric bass offer keyboard- and bass-inspired starting tones. Try Electric piano with a quick attack and a falling volume envelope, or Electric bass an octave lower with a low-pass filter. Plucked string also pairs well with a quick attack, short decay, and low sustain: the envelope creates the plucking motion, while the wavetable supplies the tone.',
+      'Organ, Flute, and Cello are useful for comparing sustained tones. Hold the same note and switch between them to hear how their different harmonic balances change its character. Try high sustain for Organ, a gentle attack for Flute, and a slower attack for Cello. Voice offers a vocal-inspired tone; listen for a vowel-like color rather than spoken words or lyrics.',
+      'FM bell is a bell-inspired repeating shape. Selecting it does not turn on a separate FM synthesis effect or make the sound fade automatically. Try a quick attack, low sustain, and some release to give it a bell-like ring. Like every imported shape, its final sound depends on your filter, envelope, and tuning settings.',
+      'Choose one Strudel wavetable per oscillator, or press a basic shape button to switch back. The imported shape replaces that oscillator’s current waveform; enable another oscillator if you want to layer two different shapes. The sketch shows the source before filtering, while the output shows all the layers together after processing.',
     ],
     mistake:
       'A wave shape is not a complete instrument. The filter, envelope, tuning, and movement all contribute to the final sound.',
