@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { SynthEngine } from './engine'
 import { SongPlayer, type Song } from './song-player'
@@ -143,9 +143,17 @@ export default function SynthExplorer() {
   const [activeFilter, setActiveFilter] = useState(0)
   const filterTabs = useRef<(HTMLButtonElement | null)[]>([])
   const [keyboardCollapsed, setKeyboardCollapsed] = useState(false)
-  const [keyboardHeight, setKeyboardHeight] = useState(80)
+  const [keyboardHeight, setKeyboardHeight] = useState(MIN_KEYBOARD_HEIGHT)
   const [maxKeyboardHeight, setMaxKeyboardHeight] = useState(keyboardHeightLimit)
-  const keyboardDrag = useRef<{ pointerId: number; y: number; height: number } | null>(null)
+  const keyboardPanel = useRef<HTMLElement>(null)
+  const keyboardBottom = useRef<number | null>(null)
+  const keyboardDrag = useRef<{
+    pointerId: number
+    y: number
+    height: number
+    scale: number
+    bottom: number
+  } | null>(null)
   const [tutorial, setTutorial] = useState<Tutorial | undefined>(initial.tutorial)
   const [library, setLibrary] = useState(readLibrary)
   const [help, setHelp] = useState<string | null>(null),
@@ -179,8 +187,19 @@ export default function SynthExplorer() {
     engineRef.current?.stop()
   }, [stopSong])
   function resizeKeyboard(height: number) {
-    setKeyboardHeight(Math.max(MIN_KEYBOARD_HEIGHT, Math.min(keyboardHeightLimit(), height)))
+    const next = Math.max(MIN_KEYBOARD_HEIGHT, Math.min(keyboardHeightLimit(), Math.round(height)))
+    if (next === keyboardHeight) return
+    keyboardBottom.current = keyboardDrag.current?.bottom ?? keyboardPanel.current?.getBoundingClientRect().bottom ?? null
+    setKeyboardHeight(next)
   }
+  useLayoutEffect(() => {
+    if (keyboardBottom.current === null || !keyboardPanel.current) return
+    // Scroll the controls upward by the added height, keeping the keyboard's
+    // bottom at the same viewport position without covering the controls.
+    const delta = keyboardPanel.current.getBoundingClientRect().bottom - keyboardBottom.current
+    window.scrollBy({ top: delta, behavior: 'instant' })
+    keyboardBottom.current = null
+  }, [keyboardHeight])
   useEffect(() => {
     const onResize = () => {
       const limit = keyboardHeightLimit()
@@ -426,8 +445,265 @@ export default function SynthExplorer() {
       </button>
     )
   }
+  const filterModule = (
+    <Module
+      title={advanced ? 'Filters' : 'Filter · shape the brightness'}
+      topic="filters"
+      onHelp={explain}
+      color="var(--hw-brand-red)"
+    >
+      {advanced && (
+        <label className="sy-inline-select">
+          Filter routing
+          <select
+            aria-label="Filter routing"
+            value={patch.routing}
+            onChange={(e) =>
+              update((p) => ({ ...p, routing: e.target.value as Patch['routing'] }))
+            }
+          >
+            <option value="parallel">Parallel · mix both outputs</option>
+            <option value="series">Series · Filter 1 into Filter 2</option>
+          </select>
+        </label>
+      )}
+      {advanced && (
+        <div className="sy-osc-tabs sy-filter-tabs" role="tablist" aria-label="Filters">
+          {patch.filters.map((f, i) => (
+            <button
+              key={i}
+              ref={(element) => { filterTabs.current[i] = element }}
+              type="button"
+              role="tab"
+              id={`sy-filter-tab-${i}`}
+              aria-controls={`sy-filter-panel-${i}`}
+              aria-selected={selectedFilter === i}
+              tabIndex={selectedFilter === i ? 0 : -1}
+              onClick={() => setActiveFilter(i)}
+              onKeyDown={(event) => {
+                const count = patch.filters.length
+                const next = event.key === 'ArrowRight' ? (i + 1) % count
+                  : event.key === 'ArrowLeft' ? (i + count - 1) % count
+                  : event.key === 'Home' ? 0
+                  : event.key === 'End' ? count - 1 : null
+                if (next === null) return
+                event.preventDefault()
+                setActiveFilter(next)
+                filterTabs.current[next]?.focus()
+              }}
+            >
+              <span>Filter {i + 1}</span>
+              <span className="sy-osc-tab-status">{f.enabled ? 'On' : 'Bypassed'}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="sy-filter-panels">
+        {patch.filters.slice(0, advanced ? 2 : 1).map((f, i) => (
+          <div
+            className={`sy-filter-card${f.enabled ? '' : ' sy-filter-card--bypassed'}`}
+            key={i}
+            role={advanced ? 'tabpanel' : undefined}
+            id={`sy-filter-panel-${i}`}
+            aria-labelledby={advanced ? `sy-filter-tab-${i}` : undefined}
+            hidden={selectedFilter !== i}
+          >
+            <div className="sy-filter-header">
+              <label className="sy-enable">
+                <input
+                  type="checkbox"
+                  aria-label={`Filter ${i + 1} enabled`}
+                  checked={f.enabled}
+                  onChange={(e) => filter(i, { enabled: e.target.checked })}
+                />
+                Filter {i + 1}
+              </label>
+              {advanced ? (
+                <select
+                  aria-label={`Filter ${i + 1} type`}
+                  value={f.type}
+                  onChange={(e) => filter(i, { type: e.target.value as Filter['type'] })}
+                >
+                  <option value="lowpass">Low-pass · 12 dB</option>
+                  <option value="highpass">High-pass · 12 dB</option>
+                  <option value="bandpass">Band-pass</option>
+                </select>
+              ) : (
+                <span className="sy-filter-type">{f.type === 'lowpass' ? 'Low-pass · 12 dB' : f.type === 'highpass' ? 'High-pass · 12 dB' : 'Band-pass'}</span>
+              )}
+            </div>
+            <div className="sy-filter-stage">
+              <FilterResponse value={f} label={`Filter ${i + 1} response`} onCutoffChange={(cutoff) => filter(i, { cutoff })} />
+              <Knob
+                label={`Filter ${i + 1} resonance`}
+                displayLabel="Resonance"
+                appearance="vertical"
+                value={f.resonance}
+                min={0.1}
+                max={15}
+                step={0.1}
+                target={`f${i}.resonance` as Target}
+                onChange={(resonance) => filter(i, { resonance })}
+              />
+              <Knob
+                label={`Filter ${i + 1} cutoff`}
+                displayLabel="Cutoff"
+                appearance="horizontal"
+                value={f.cutoff}
+                min={20}
+                max={18000}
+                step={1}
+                unit="Hz"
+                log
+                target={`f${i}.cutoff` as Target}
+                onChange={(cutoff) => filter(i, { cutoff })}
+              />
+            </div>
+            {advanced && (
+              <div className="sy-filter-inputs" role="group" aria-label={`Filter ${i + 1} oscillator inputs`}>
+                <span>Inputs</span>
+                {patch.oscillators.map((o, n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-label={`Route oscillator ${n + 1} to Filter ${i + 1}`}
+                    aria-pressed={o.route === `f${i + 1}`}
+                    onClick={() => osc(n, { route: o.route === `f${i + 1}` ? 'bypass' : i === 0 ? 'f1' : 'f2' })}
+                  >
+                    OSC {n + 1}
+                  </button>
+                ))}
+                <button type="button" aria-label={`Route Sub to Filter ${i + 1}`}
+                  aria-pressed={!patch.sub.directOut && patch.sub.route === `f${i + 1}`}
+                  onClick={() => update((p) => ({ ...p, sub: {
+                    ...p.sub,
+                    route: i === 0 ? 'f1' : 'f2',
+                    directOut: !p.sub.directOut && p.sub.route === `f${i + 1}`,
+                  } }))}>
+                  SUB
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {advanced && (
+        <p className="sy-caption">
+          {patch.routing === 'series'
+            ? 'OSC → assigned entry → Filter 1 (if entered) → Filter 2 → volume envelope'
+            : 'OSC → assigned filter → mix → volume envelope'}
+          . Disabled filters pass sound through; bypass skips both.
+        </p>
+      )}
+    </Module>
+  )
+  const secondaryEnvelopeModule = (
+    <Module
+      title="ENV 2 · assignable envelope"
+      topic="envelopes"
+      onHelp={explain}
+      color="var(--hw-secondary-green)"
+    >
+      {sourceButton('env2')}
+      <EnvelopeEditor
+        value={patch.env2}
+        onChange={(env2) => update((p) => ({ ...p, env2 }))}
+        engine={engine}
+        secondary
+        label="ENV 2"
+      />
+    </Module>
+  )
+  const lfoModule = (
+    <Module
+      title="LFO · repeating movement"
+      subtitle="Make another control move automatically"
+      topic="lfo"
+      onHelp={explain}
+      color="var(--hw-secondary-orange)"
+    >
+      <WaveSketch wave={patch.lfo.wave} />
+      <WavePicker
+        label="LFO waveform"
+        value={patch.lfo.wave}
+        onChange={(wave) => update((p) => ({ ...p, lfo: { ...p.lfo, wave } }))}
+      />
+      <div className={`sy-controls${advanced ? ' sy-lfo-controls--advanced' : ''}`}>
+        {advanced && sourceButton('lfo')}
+        <Knob
+          label="LFO rate"
+          value={patch.lfo.rate}
+          min={0.1}
+          max={20}
+          step={0.1}
+          unit="Hz"
+          log
+          onChange={(rate) => update((p) => ({ ...p, lfo: { ...p.lfo, rate } }))}
+        />
+        {!advanced && !customLfo && (
+          <>
+            <label className="sy-lfo-destination">
+              Move
+              <select
+                aria-label="LFO destination"
+                value={lfoRoute?.target ?? ''}
+                onChange={(e) =>
+                  update((p) => ({
+                    ...p,
+                    routes: [
+                      ...p.routes.filter((r) => r.source !== 'lfo'),
+                      ...(e.target.value
+                        ? [
+                            {
+                              source: 'lfo' as const,
+                              target: e.target.value as Target,
+                              amount: lfoRoute?.amount ?? 0.2,
+                            },
+                          ]
+                        : []),
+                    ],
+                  }))
+                }
+              >
+                <option value="">No destination</option>
+                <option value="o0.pitch">Oscillator 1 pitch</option>
+                <option value="f0.cutoff">Filter 1 cutoff</option>
+                <option value="volume">Output level</option>
+                {lfoRoute && !['o0.pitch', 'f0.cutoff', 'volume'].includes(lfoRoute.target) && (
+                  <option value={lfoRoute.target}>Advanced destination</option>
+                )}
+              </select>
+            </label>
+            <Knob
+              label="LFO amount"
+              value={lfoRoute?.amount ?? 0}
+              min={-1}
+              max={1}
+              multiplier={100}
+              unit="%"
+              onChange={(amount) => {
+                if (lfoRoute) update((p) => setConnection(p, 'lfo', lfoRoute.target, amount))
+                else setMessage('Choose an LFO destination first.')
+              }}
+            />
+          </>
+        )}
+      </div>
+      {!advanced && customLfo && (
+        <p className="sy-caption">
+          Custom LFO connections are active.{' '}
+          <button className="sy-help" onClick={() => setAdvanced(true)}>
+            Open advanced mode to edit them
+          </button>
+        </p>
+      )}
+      <p className="sy-caption sy-module-tip">
+        Rate is repeats per second. Small amounts work best for gentle pitch movement.
+      </p>
+    </Module>
+  )
   return (
-    <main className="page sy-page sy-explorer">
+    <main className={`page sy-page sy-explorer${advanced ? ' sy-explorer--advanced' : ''}`}>
       <div className="container container--wide">
         <section className="panel sy-hero">
           <div>
@@ -814,158 +1090,11 @@ export default function SynthExplorer() {
                     </div>
                   )}
                 </Module>
-                <Module
-                  title={advanced ? 'Filters' : 'Filter · shape the brightness'}
-                  topic="filters"
-                  onHelp={explain}
-                  color="var(--hw-brand-red)"
-                >
-                  {advanced && (
-                    <label className="sy-inline-select">
-                      Filter routing
-                      <select
-                        aria-label="Filter routing"
-                        value={patch.routing}
-                        onChange={(e) =>
-                          update((p) => ({ ...p, routing: e.target.value as Patch['routing'] }))
-                        }
-                      >
-                        <option value="parallel">Parallel · mix both outputs</option>
-                        <option value="series">Series · Filter 1 into Filter 2</option>
-                      </select>
-                    </label>
-                  )}
-                  {advanced && (
-                    <div className="sy-osc-tabs sy-filter-tabs" role="tablist" aria-label="Filters">
-                      {patch.filters.map((f, i) => (
-                        <button
-                          key={i}
-                          ref={(element) => { filterTabs.current[i] = element }}
-                          type="button"
-                          role="tab"
-                          id={`sy-filter-tab-${i}`}
-                          aria-controls={`sy-filter-panel-${i}`}
-                          aria-selected={selectedFilter === i}
-                          tabIndex={selectedFilter === i ? 0 : -1}
-                          onClick={() => setActiveFilter(i)}
-                          onKeyDown={(event) => {
-                            const count = patch.filters.length
-                            const next = event.key === 'ArrowRight' ? (i + 1) % count
-                              : event.key === 'ArrowLeft' ? (i + count - 1) % count
-                              : event.key === 'Home' ? 0
-                              : event.key === 'End' ? count - 1 : null
-                            if (next === null) return
-                            event.preventDefault()
-                            setActiveFilter(next)
-                            filterTabs.current[next]?.focus()
-                          }}
-                        >
-                          <span>Filter {i + 1}</span>
-                          <span className="sy-osc-tab-status">{f.enabled ? 'On' : 'Bypassed'}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <div className="sy-filter-panels">
-                    {patch.filters.slice(0, advanced ? 2 : 1).map((f, i) => (
-                      <div
-                        className={`sy-filter-card${f.enabled ? '' : ' sy-filter-card--bypassed'}`}
-                        key={i}
-                        role={advanced ? 'tabpanel' : undefined}
-                        id={`sy-filter-panel-${i}`}
-                        aria-labelledby={advanced ? `sy-filter-tab-${i}` : undefined}
-                        hidden={selectedFilter !== i}
-                      >
-                        <div className="sy-filter-header">
-                          <label className="sy-enable">
-                            <input
-                              type="checkbox"
-                              aria-label={`Filter ${i + 1} enabled`}
-                              checked={f.enabled}
-                              onChange={(e) => filter(i, { enabled: e.target.checked })}
-                            />
-                            Filter {i + 1}
-                          </label>
-                          {advanced ? (
-                            <select
-                              aria-label={`Filter ${i + 1} type`}
-                              value={f.type}
-                              onChange={(e) => filter(i, { type: e.target.value as Filter['type'] })}
-                            >
-                              <option value="lowpass">Low-pass · 12 dB</option>
-                              <option value="highpass">High-pass · 12 dB</option>
-                              <option value="bandpass">Band-pass</option>
-                            </select>
-                          ) : (
-                            <span className="sy-filter-type">{f.type === 'lowpass' ? 'Low-pass · 12 dB' : f.type === 'highpass' ? 'High-pass · 12 dB' : 'Band-pass'}</span>
-                          )}
-                        </div>
-                        <div className="sy-filter-stage">
-                          <FilterResponse value={f} label={`Filter ${i + 1} response`} onCutoffChange={(cutoff) => filter(i, { cutoff })} />
-                          <Knob
-                            label={`Filter ${i + 1} resonance`}
-                            displayLabel="Resonance"
-                            appearance="vertical"
-                            value={f.resonance}
-                            min={0.1}
-                            max={15}
-                            step={0.1}
-                            target={`f${i}.resonance` as Target}
-                            onChange={(resonance) => filter(i, { resonance })}
-                          />
-                          <Knob
-                            label={`Filter ${i + 1} cutoff`}
-                            displayLabel="Cutoff"
-                            appearance="horizontal"
-                            value={f.cutoff}
-                            min={20}
-                            max={18000}
-                            step={1}
-                            unit="Hz"
-                            log
-                            target={`f${i}.cutoff` as Target}
-                            onChange={(cutoff) => filter(i, { cutoff })}
-                          />
-                        </div>
-                        {advanced && (
-                          <div className="sy-filter-inputs" role="group" aria-label={`Filter ${i + 1} oscillator inputs`}>
-                            <span>Inputs</span>
-                            {patch.oscillators.map((o, n) => (
-                              <button
-                                key={n}
-                                type="button"
-                                aria-label={`Route oscillator ${n + 1} to Filter ${i + 1}`}
-                                aria-pressed={o.route === `f${i + 1}`}
-                                onClick={() => osc(n, { route: o.route === `f${i + 1}` ? 'bypass' : i === 0 ? 'f1' : 'f2' })}
-                              >
-                                OSC {n + 1}
-                              </button>
-                            ))}
-                            <button type="button" aria-label={`Route Sub to Filter ${i + 1}`}
-                              aria-pressed={!patch.sub.directOut && patch.sub.route === `f${i + 1}`}
-                              onClick={() => update((p) => ({ ...p, sub: {
-                                ...p.sub,
-                                route: i === 0 ? 'f1' : 'f2',
-                                directOut: !p.sub.directOut && p.sub.route === `f${i + 1}`,
-                              } }))}>
-                              SUB
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  {advanced && (
-                    <p className="sy-caption">
-                      {patch.routing === 'series'
-                        ? 'OSC → assigned entry → Filter 1 (if entered) → Filter 2 → volume envelope'
-                        : 'OSC → assigned filter → mix → volume envelope'}
-                      . Disabled filters pass sound through; bypass skips both.
-                    </p>
-                  )}
-                </Module>
+                {!advanced && filterModule}
+                {advanced && secondaryEnvelopeModule}
               </div>
               <div className="sy-right">
+                {advanced && filterModule}
                 <Module
                   title="Volume envelope"
                   subtitle="How a note starts, holds, and fades"
@@ -981,111 +1110,11 @@ export default function SynthExplorer() {
                   />
                   <Help topic="adsr" onHelp={explain} />
                 </Module>
-                {advanced && (
-                  <Module
-                    title="ENV 2 · assignable envelope"
-                    topic="envelopes"
-                    onHelp={explain}
-                    color="var(--hw-secondary-green)"
-                  >
-                    {sourceButton('env2')}
-                    <EnvelopeEditor
-                      value={patch.env2}
-                      onChange={(env2) => update((p) => ({ ...p, env2 }))}
-                      engine={engine}
-                      secondary
-                      label="ENV 2"
-                    />
-                  </Module>
-                )}
-                <Module
-                  title="LFO · repeating movement"
-                  subtitle="Make another control move automatically"
-                  topic="lfo"
-                  onHelp={explain}
-                  color="var(--hw-secondary-orange)"
-                >
-                  <WaveSketch wave={patch.lfo.wave} />
-                  <WavePicker
-                    label="LFO waveform"
-                    value={patch.lfo.wave}
-                    onChange={(wave) => update((p) => ({ ...p, lfo: { ...p.lfo, wave } }))}
-                  />
-                  <div className={`sy-controls${advanced ? ' sy-lfo-controls--advanced' : ''}`}>
-                    {advanced && sourceButton('lfo')}
-                    <Knob
-                      label="LFO rate"
-                      value={patch.lfo.rate}
-                      min={0.1}
-                      max={20}
-                      step={0.1}
-                      unit="Hz"
-                      log
-                      onChange={(rate) => update((p) => ({ ...p, lfo: { ...p.lfo, rate } }))}
-                    />
-                    {!advanced && !customLfo && (
-                      <>
-                        <label className="sy-lfo-destination">
-                          Move
-                          <select
-                            aria-label="LFO destination"
-                            value={lfoRoute?.target ?? ''}
-                            onChange={(e) =>
-                              update((p) => ({
-                                ...p,
-                                routes: [
-                                  ...p.routes.filter((r) => r.source !== 'lfo'),
-                                  ...(e.target.value
-                                    ? [
-                                        {
-                                          source: 'lfo' as const,
-                                          target: e.target.value as Target,
-                                          amount: lfoRoute?.amount ?? 0.2,
-                                        },
-                                      ]
-                                    : []),
-                                ],
-                              }))
-                            }
-                          >
-                            <option value="">No destination</option>
-                            <option value="o0.pitch">Oscillator 1 pitch</option>
-                            <option value="f0.cutoff">Filter 1 cutoff</option>
-                            <option value="volume">Output level</option>
-                            {lfoRoute && !['o0.pitch', 'f0.cutoff', 'volume'].includes(lfoRoute.target) && (
-                              <option value={lfoRoute.target}>Advanced destination</option>
-                            )}
-                          </select>
-                        </label>
-                        <Knob
-                          label="LFO amount"
-                          value={lfoRoute?.amount ?? 0}
-                          min={-1}
-                          max={1}
-                          multiplier={100}
-                          unit="%"
-                          onChange={(amount) => {
-                            if (lfoRoute) update((p) => setConnection(p, 'lfo', lfoRoute.target, amount))
-                            else setMessage('Choose an LFO destination first.')
-                          }}
-                        />
-                      </>
-                    )}
-                  </div>
-                  {!advanced && customLfo && (
-                    <p className="sy-caption">
-                      Custom LFO connections are active.{' '}
-                      <button className="sy-help" onClick={() => setAdvanced(true)}>
-                        Open advanced mode to edit them
-                      </button>
-                    </p>
-                  )}
-                  <p className="sy-caption sy-module-tip">
-                    Rate is repeats per second. Small amounts work best for gentle pitch movement.
-                  </p>
-                </Module>
+
+                {!advanced && lfoModule}
               </div>
               <div className="sy-monitor">
+                {advanced && lfoModule}
                 {advanced && (
                   <Module
                     title="Modulation connections"
@@ -1144,7 +1173,7 @@ export default function SynthExplorer() {
                 </Module>
               </div>
             </div>
-            <section className="panel sy-keyboard-panel" aria-label="Play your instrument">
+            <section ref={keyboardPanel} className="panel sy-keyboard-panel" aria-label="Play your instrument">
               {!keyboardCollapsed && (
                 <div
                   className="sy-keyboard-resize"
@@ -1163,11 +1192,17 @@ export default function SynthExplorer() {
                     e.preventDefault()
                     e.currentTarget.focus()
                     e.currentTarget.setPointerCapture(e.pointerId)
-                    keyboardDrag.current = { pointerId: e.pointerId, y: e.clientY, height: keyboardHeight }
+                    keyboardDrag.current = {
+                      pointerId: e.pointerId,
+                      y: e.clientY,
+                      height: keyboardHeight,
+                      scale: e.currentTarget.getBoundingClientRect().height / e.currentTarget.offsetHeight,
+                      bottom: keyboardPanel.current!.getBoundingClientRect().bottom,
+                    }
                   }}
                   onPointerMove={(e) => {
                     const drag = keyboardDrag.current
-                    if (drag?.pointerId === e.pointerId) resizeKeyboard(drag.height + drag.y - e.clientY)
+                    if (drag?.pointerId === e.pointerId) resizeKeyboard(drag.height + (drag.y - e.clientY) / drag.scale)
                   }}
                   onPointerUp={(e) => {
                     if (keyboardDrag.current?.pointerId !== e.pointerId) return
